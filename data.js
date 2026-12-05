@@ -975,25 +975,344 @@
   }
 
   /* ==========================================================================
+     Vorgerechnete Buch-Beispiele (Hilfe wie im Mathebuch)
+     ========================================================================== */
+
+  const WORKED_EXAMPLES = {
+    'Stellenwerttafel': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">1 □ · 5 — · 2 •</div>
+        <div class="ex-mini-table">
+          <span class="hd">H</span><span class="hd">Z</span><span class="hd">E</span>
+          <span>1</span><span>5</span><span>2</span>
+        </div>
+        <div style="margin-top:0.25rem;">Zahl: <strong>152</strong></div>
+      </div>`,
+    'Wie heißt die Zahl?': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">Karten [Z: 8] und [H: 2] → Einer fehlt → <strong>0</strong></div>
+        <div class="ex-mini-table">
+          <span class="hd">H</span><span class="hd">Z</span><span class="hd">E</span>
+          <span>2</span><span>8</span><span>0</span>
+        </div>
+        <div style="margin-top:0.25rem;">Zahl: <strong>280</strong> · Bei [H: 2] und [E: 8] → <strong>208</strong></div>
+      </div>`,
+    'Zahl zerlegen': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">237 = 200 + 30 + 7</div>
+        <div class="ex-row">708 = 700 + 0 + 8</div>
+      </div>`,
+    'Steckbrief': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">einhundertfünfundzwanzig → 1 H, 2 Z, 5 E → <strong>125</strong></div>
+        <div class="ex-row">siebenhundertacht → 7 H, 0 Z, 8 E → <strong>708</strong></div>
+      </div>`,
+    'Zahlenstrahl': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div>1. Zehnerstrich links suchen (z. B. <strong>270</strong>)</div>
+        <div>2. Der mittelgroße Strich ist die <strong>5</strong> (<strong>275</strong>)</div>
+        <div>3. Einer-Striche genau weiterzählen: 276, <strong>277</strong></div>
+      </div>`,
+    'Zahlen vergleichen': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">330 &gt; 303 &nbsp;(H gleich, aber 3 Z &gt; 0 Z)</div>
+        <div class="ex-row">492 &lt; 496 &nbsp;(H und Z gleich, 2 E &lt; 6 E)</div>
+      </div>`,
+    'Ordne nach der Größe': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div>Kleinste zuerst: <strong>147, 174, 417</strong></div>
+        <div>Größte zuerst: <strong>417, 174, 147</strong></div>
+      </div>`,
+    'Vorgänger und Nachfolger': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-mini-table">
+          <span class="hd">V</span><span class="hd">Z</span><span class="hd">N</span>
+          <span>716</span><span>717</span><span>718</span>
+          <span>899</span><span>900</span><span>901</span>
+        </div>
+      </div>`,
+    'Nachbarzehner (NZ)': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-mini-table">
+          <span class="hd">NZ</span><span class="hd">Z</span><span class="hd">NZ</span>
+          <span>710</span><span>717</span><span class="hl">720</span>
+        </div>
+        <div style="margin-top:0.25rem;">720 ist näher an 717 (nur 3 entfernt).</div>
+      </div>`,
+    'Nachbarhunderter (NH)': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-mini-table">
+          <span class="hd">NH</span><span class="hd">Z</span><span class="hd">NH</span>
+          <span class="hl">700</span><span>717</span><span>800</span>
+        </div>
+        <div style="margin-top:0.25rem;">700 ist näher an 717 (nur 17 entfernt).</div>
+      </div>`,
+    'Runde auf Zehner': `
+      <div class="worked-example">
+        <div class="worked-example-label">Merkregel &amp; Beispiel aus dem Buch</div>
+        <div>Einer <strong>0, 1, 2, 3, 4</strong> → abrunden · <strong>5, 6, 7, 8, 9</strong> → aufrunden</div>
+        <div class="ex-row" style="margin-top:0.25rem;">273 ≈ 270 &nbsp;·&nbsp; 278 ≈ 280 &nbsp;·&nbsp; 189 ≈ 190</div>
+      </div>`,
+    'Runde auf Hunderter': `
+      <div class="worked-example">
+        <div class="worked-example-label">Merkregel &amp; Beispiel aus dem Buch</div>
+        <div>Zehner <strong>0, 1, 2, 3, 4</strong> → abrunden · <strong>5, 6, 7, 8, 9</strong> → aufrunden</div>
+        <div class="ex-row" style="margin-top:0.25rem;">248 ≈ 200 &nbsp;·&nbsp; 250 ≈ 300 &nbsp;·&nbsp; 397 ≈ 400</div>
+      </div>`,
+    'Welche Zahl könnte gerundet sein?': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">gerundet auf Zehner: 380</div>
+        <div>Passende Zahlen: <strong>375, 376, 377, 378, 379, 380, 381, 382, 383, 384</strong></div>
+      </div>`,
+    'Quersumme berechnen': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">437 → 4 + 3 + 7 = <strong>14</strong></div>
+        <div class="ex-row">102 → 1 + 0 + 2 = <strong>3</strong> &nbsp;(jede Ziffer einzeln!)</div>
+      </div>`,
+    'Quersumme des Ergebnisses': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">5 · 3 = 15 → Qs von 15: 1 + 5 = <strong>6</strong></div>
+      </div>`,
+    'Passende Zahl finden': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">Qs 17 → <strong>89</strong> (8 + 9 = 17) oder <strong>269</strong> (2 + 6 + 9 = 17)</div>
+      </div>`,
+    'Zahlenrätsel': `
+      <div class="worked-example">
+        <div class="worked-example-label">Tipp zum Lösen</div>
+        <div>Schreibe dir die Stellen <strong>H | Z | E</strong> der Reihe nach auf und streiche Zahlen weg, die nicht passen.</div>
+      </div>`,
+    'Sachaufgabe mit Geld': `
+      <div class="worked-example">
+        <div class="worked-example-label">Schritte wie im Buch (F – L – A)</div>
+        <div><strong>F:</strong> Was wird gefragt? · <strong>L:</strong> Passende Rechnung aufschreiben · <strong>A:</strong> Ergebnis prüfen</div>
+      </div>`,
+    'Sachaufgabe mit Tabelle': `
+      <div class="worked-example">
+        <div class="worked-example-label">Tipp für Tabellen</div>
+        <div>Prüfe zuerst die richtige <strong>Zeile</strong> (z. B. Jungen oder insgesamt) und dann alle gefragten <strong>Spalten</strong> (z. B. 3a und 3b).</div>
+      </div>`,
+    'Mit Geld rechnen': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">200 € + 100 € + 50 € + 2 € = <strong>352 €</strong></div>
+      </div>`,
+    'Ergänzen': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Buch</div>
+        <div class="ex-row">240 € + <strong>60 €</strong> = 300 € → + <strong>700 €</strong> = 1 000 € → zusammen <strong>760 €</strong></div>
+      </div>`,
+    'Dividieren mit Rest': `
+      <div class="worked-example">
+        <div class="worked-example-label">Beispiel aus dem Arbeitsheft</div>
+        <div class="ex-row">20 : 3 = <strong>6 R 2</strong> &nbsp;(weil 6 · 3 = 18 und 2 übrig bleiben)</div>
+      </div>`
+  };
+
+  /* ==========================================================================
+     Gezielte Fehler-Diagnose (für den 1. Versuch — ohne Lösung zu verraten!)
+     ========================================================================== */
+
+  function diagnoseError(q, input) {
+    // 1. Vertauschte Stellenwertkarten (z. B. H=2, E=8 -> 28 statt 208)
+    if (q.topicId === 'steckbriefe' && q.tag === 'Wie heißt die Zahl?') {
+      const expStr = String(q.expected);
+      const usrStr = String(input.val);
+      if (usrStr.length === 2 && expStr.length === 3 && expStr.includes('0')) {
+        if (expStr[1] === '0') {
+          return 'Fast! Bei den Zehnern (Z) fehlt eine Karte. Was schreibst du in die Mitte, wenn keine Zehner da sind?';
+        }
+        return 'Fast! Bei den Einern (E) fehlt eine Karte. Was schreibst du ganz rechts, wenn keine Einer da sind?';
+      }
+      if (usrStr.split('').sort().join('') === expStr.split('').sort().join('')) {
+        return 'Du hast die richtigen Ziffern, aber die Reihenfolge stimmt noch nicht. Sortiere immer: zuerst H, dann Z, dann E!';
+      }
+      return 'Sortiere die Karten genau in der Reihenfolge H – Z – E. Probier es noch einmal!';
+    }
+
+    // 2. Geheimschrift / Stellenwerttafel
+    if (q.type === 'hze_input') {
+      const wrong = [];
+      if (input.h !== q.expected.h) wrong.push('Hunderter (□)');
+      if (input.z !== q.expected.z) wrong.push('Zehner (—)');
+      if (input.e !== q.expected.e) wrong.push('Einer (•)');
+      if (wrong.length === 0 && input.zahl !== q.expected.zahl) {
+        return 'H, Z und E stimmen schon! Setze die drei Ziffern jetzt nur noch genau so zur Zahl zusammen.';
+      }
+      return `Schau noch einmal genau bei: ${wrong.join(' und ')}. Wenn nichts da ist, steht dort eine 0!`;
+    }
+
+    // 3. Zerlegung
+    if (q.type === 'zerlegung') {
+      if (input.hVal < 100 && input.hVal === q.expected.hVal / 100) {
+        return 'Achtung: Bei den Hundertern steht der volle Wert (z. B. 200 statt 2) und bei den Zehnern z. B. 30 statt 3!';
+      }
+      if (input.zVal < 10 && input.zVal > 0 && input.zVal === q.expected.zVal / 10) {
+        return 'Fast! Bei den Zehnern gehört die Zehnerzahl hin (z. B. 30 statt 3).';
+      }
+      return 'Prüfe noch einmal jeden Teil: Hunderter (z. B. 300) + Zehner (z. B. 40 oder 0) + Einer.';
+    }
+
+    // 4. Zahlenstrahl Pfeil
+    if (q.topicId === 'zahlenstrahl' && q.tag === 'Zahlenstrahl') {
+      const diff = Math.abs(input.val - q.expected);
+      if (diff <= 2) {
+        return 'Ganz nah dran! Zähle die kleinen Einer-Striche ab dem Zehner- oder 5er-Strich noch einmal ganz genau.';
+      }
+      if (diff === 10) {
+        return 'Du bist genau um einen Zehner verrutscht! Schau noch einmal auf die Zehnerzahl links vom roten Pfeil.';
+      }
+      return 'Suche zuerst den großen Zehnerstrich links vom Pfeil und zähle dann Strich für Strich weiter.';
+    }
+
+    // 5. Ordnen (häufiger Fehler im AH: kleinste vs. größte verwechselt!)
+    if (q.type === 'order') {
+      const reversed = q.expected.slice().reverse();
+      if (input.vals.every((v, i) => v === reversed[i])) {
+        return q.direction === 'desc'
+          ? 'Achtung, genau andersherum! Lies oben noch einmal: Beginne mit der GRÖSSTEN Zahl!'
+          : 'Achtung, genau andersherum! Lies oben noch einmal: Beginne mit der KLEINSTEN Zahl!';
+      }
+      return 'Schau bei jeder Zahl zuerst auf die Hunderter, dann auf die Zehner. Tippe eine Zahl an, um sie zu ändern.';
+    }
+
+    // 6. Nachbarzahlen (V/N, NZ, NH)
+    if (q.type === 'neighbors') {
+      if (input.left === q.expected.right && input.right === q.expected.left) {
+        return 'Du hast links und rechts vertauscht! Links steht immer die kleinere Zahl, rechts die größere.';
+      }
+      if (!q.askCloser && (q.center % 10 === 0 || q.center % 10 === 9)) {
+        return 'Achtung beim Zehner- oder Hunderterübergang! Zähle von der mittleren Zahl genau 1 zurück und 1 weiter.';
+      }
+      if (q.askCloser && input.left === q.expected.left && input.right === q.expected.right) {
+        return 'Beide Nachbarn in der Tabelle stimmen schon! Überlege nur noch, welcher der beiden näher an der Zahl liegt.';
+      }
+      return 'Prüfe noch einmal die markierten Felder in der Tabelle.';
+    }
+
+    // 7. Runden
+    if (q.topicId === 'runden' && q.type === 'single_number') {
+      const isTen = q.tag === 'Runde auf Zehner';
+      if (isTen && input.val % 10 !== 0) {
+        return 'Beim Runden auf Zehner muss hinten immer eine 0 stehen (eine volle Zehnerzahl)!';
+      }
+      if (!isTen && input.val % 100 !== 0) {
+        return 'Beim Runden auf Hunderter stehen hinten immer zwei Nullen (z. B. 200, 300, 400)!';
+      }
+      if (isTen) {
+        const e = parseInt(q.inlinePrefix, 10) % 10;
+        return e >= 5
+          ? `Schau auf die Einerstelle (${e}): Ab 5 wird aufgerundet – nicht abgerundet!`
+          : `Schau auf die Einerstelle (${e}): Bei 0, 1, 2, 3 oder 4 wird abgerundet!`;
+      } else {
+        const n = parseInt(q.inlinePrefix, 10);
+        const z = Math.floor((n % 100) / 10);
+        return z >= 5
+          ? `Schau auf die Zehnerstelle (${z}): Ab 5 wird aufgerundet – nicht abgerundet!`
+          : `Schau auf die Zehnerstelle (${z}): Bei 0, 1, 2, 3 oder 4 wird abgerundet!`;
+      }
+    }
+
+    // 8. Quersumme (typischer AH-Fehler: 102 -> 10 + 0 + 2 = 12)
+    if (q.topicId === 'quersumme' && q.tag === 'Quersumme berechnen') {
+      const numMatch = (q.inlinePrefix || '').match(/\d+/);
+      const n = numMatch ? Number(numMatch[0]) : 0;
+      if (n >= 100 && String(n)[1] === '0') {
+        const mistaken = Number(String(n).slice(0, 2)) + Number(String(n)[2]);
+        if (input.val === mistaken) {
+          return `Fast! Zähle wirklich jede einzelne Ziffer zusammen (${String(n).split('').join(' + ')}) – nicht ${String(n).slice(0, 2)} + ${String(n)[2]}!`;
+        }
+      }
+      return 'Zähle noch einmal jede einzelne Ziffer der Zahl zusammen. Du schaffst das!';
+    }
+
+    if (q.type === 'calc_and_qs') {
+      if (input.res === q.expected.res && input.qs !== q.expected.qs) {
+        return `Dein Ergebnis (${input.res}) stimmt! Zähle jetzt nur noch die Ziffern von ${input.res} zusammen.`;
+      }
+      if (input.res !== q.expected.res) {
+        return 'Prüfe zuerst noch einmal das Rechenergebnis links, und bilde dann daraus die Quersumme.';
+      }
+    }
+
+    // 9. Dividieren mit Rest
+    if (q.type === 'div_rest') {
+      const div = Number(q.expr.split(':')[1].trim());
+      if (input.r >= div) {
+        return `Der Rest (${input.r}) ist noch zu groß – die ${div} passt noch einmal hinein!`;
+      }
+      if (input.q === q.expected.q && input.r !== q.expected.r) {
+        return `Das Ergebnis (${input.q}) stimmt schon! Rechne ${input.q} · ${div} und schau, wie viel noch übrig bleibt.`;
+      }
+      return `Überlege mit der ${div}er-Reihe: Wie oft passt die ${div} ganz hinein?`;
+    }
+
+    return q.hint || 'Schau noch einmal genau hin und probiere es ein zweites Mal!';
+  }
+
+  /* ==========================================================================
      Öffentliche Factory-Funktionen
      ========================================================================== */
 
-  function generateQuestion(topicId, forceTricky) {
-    switch (topicId) {
-      case 'steckbriefe':   return genSteckbriefe(forceTricky);
-      case 'zahlenstrahl':  return genZahlenstrahl(forceTricky);
-      case 'nachbarzahlen': return genNachbarzahlen(forceTricky);
-      case 'runden':        return genRunden(forceTricky);
-      case 'quersumme':     return genQuersumme(forceTricky);
-      case 'zahlenraetsel': return genZahlenraetsel();
-      case 'sachaufgaben':  return genSachaufgaben(forceTricky);
-      default:              return genSteckbriefe(false);
-    }
+  function attachExample(q) {
+    q.exampleHtml = WORKED_EXAMPLES[q.tag] || '';
+    return q;
   }
 
-  function generateSession(modeId) {
+  function generateQuestion(topicId, forceTricky) {
+    let q;
+    switch (topicId) {
+      case 'steckbriefe':   q = genSteckbriefe(forceTricky); break;
+      case 'zahlenstrahl':  q = genZahlenstrahl(forceTricky); break;
+      case 'nachbarzahlen': q = genNachbarzahlen(forceTricky); break;
+      case 'runden':        q = genRunden(forceTricky); break;
+      case 'quersumme':     q = genQuersumme(forceTricky); break;
+      case 'zahlenraetsel': q = genZahlenraetsel(); break;
+      case 'sachaufgaben':  q = genSachaufgaben(forceTricky); break;
+      default:              q = genSteckbriefe(false);
+    }
+    return attachExample(q);
+  }
+
+  function generateSimilarQuestion(orig) {
+    const expJson = JSON.stringify(orig.expected);
+    for (let i = 0; i < 25; i++) {
+      const candidate = generateQuestion(orig.topicId, i % 2 === 0);
+      if (candidate.tag === orig.tag && JSON.stringify(candidate.expected) !== expJson) {
+        return candidate;
+      }
+    }
+    return generateQuestion(orig.topicId, true);
+  }
+
+  function generateReviewSession(reviewItems) {
+    return reviewItems.slice(0, 8).map((item) => {
+      const q = generateSimilarQuestion({ topicId: item.topicId, tag: item.tag, expected: null });
+      q.reviewKey = item.key;
+      return q;
+    });
+  }
+
+  function generateSession(modeId, reviewItems) {
+    if (modeId === 'wiederholung' && Array.isArray(reviewItems) && reviewItems.length > 0) {
+      return generateReviewSession(reviewItems);
+    }
+
     if (modeId === 'probearbeit') {
-      // 2 Aufgaben aus jedem der 7 Themen = 14 Aufgaben (realistische Lernzielkontrolle)
       const list = [];
       TOPICS.forEach((t) => {
         list.push(generateQuestion(t.id, false));
@@ -1003,7 +1322,6 @@
     }
 
     if (modeId === 'stolpersteine') {
-      // Gezieltes Training der typischen Fehlerquellen aus dem Arbeitsheft
       const focusOrder = [
         'steckbriefe', 'zahlenstrahl', 'nachbarzahlen', 'runden',
         'quersumme', 'sachaufgaben', 'steckbriefe', 'runden'
@@ -1011,7 +1329,6 @@
       return focusOrder.map((id) => generateQuestion(id, true));
     }
 
-    // Reguläre Übungsrunde: 8 abwechslungsreiche Aufgaben im gewählten Thema
     const list = [];
     for (let i = 0; i < 8; i++) {
       list.push(generateQuestion(modeId, i % 3 === 2));
@@ -1023,6 +1340,9 @@
     TOPICS,
     quersumme,
     zahlZuWort,
+    diagnoseError,
+    generateSimilarQuestion,
     generateSession
   };
 })(window);
+
