@@ -212,13 +212,22 @@
 
   function renderAnswerUI(q) {
     if (q.type === 'single_number' || q.type === 'custom_qs') {
-      el.answerArea.innerHTML = `
-        <div class="input-row">
-          <label for="ans-main">Deine Lösung:</label>
-          <input id="ans-main" class="num-input" type="number" inputmode="numeric" autocomplete="off" placeholder="?" />
-          ${q.unit ? `<span>${q.unit}</span>` : ''}
-        </div>
-      `;
+      if (q.inlinePrefix || q.inlineSuffix) {
+        el.answerArea.innerHTML = `
+          <div class="inline-math-row num">
+            ${q.inlinePrefix ? `<span>${q.inlinePrefix}</span>` : ''}
+            <input id="ans-main" class="num-input md" type="number" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Lösung" />
+            ${q.inlineSuffix ? `<span>${q.inlineSuffix}</span>` : ''}
+          </div>
+        `;
+      } else {
+        el.answerArea.innerHTML = `
+          <div class="input-row">
+            <input id="ans-main" class="num-input" type="number" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Lösung" />
+            ${q.unit ? `<span>${q.unit}</span>` : ''}
+          </div>
+        `;
+      }
       return;
     }
 
@@ -242,8 +251,8 @@
 
     if (q.type === 'zerlegung') {
       el.answerArea.innerHTML = `
-        <div class="input-row" style="justify-content:center;">
-          <span class="num">${q.num} =</span>
+        <div class="inline-math-row num">
+          <span>${q.num} =</span>
           <input id="ans-hval" class="num-input md" type="number" inputmode="numeric" placeholder="H" aria-label="Hunderterwert" />
           <span>+</span>
           <input id="ans-zval" class="num-input md" type="number" inputmode="numeric" placeholder="Z" aria-label="Zehnerwert" />
@@ -309,7 +318,7 @@
           </span>
         </div>
         <div id="order-slots" class="order-slots" aria-label="Deine Reihenfolge">
-          <span style="color:var(--ink-muted);font-weight:700;font-size:0.92rem;">Tippe die Zahlen unten in der richtigen Reihenfolge an …</span>
+          <span style="color:var(--ink-soft);font-weight:700;font-size:0.9rem;">Zahlen unten der Reihe nach antippen …</span>
         </div>
         <div id="order-pool" class="choice-grid">
           ${q.tiles
@@ -317,7 +326,7 @@
             .join('')}
         </div>
         <div style="text-align:center;">
-          <button type="button" id="order-reset-btn" class="btn btn-ghost">↺ Zurücksetzen</button>
+          <button type="button" id="order-reset-btn" class="btn btn-quiet">↺ Neu ordnen</button>
         </div>
       `;
       const pool = document.getElementById('order-pool');
@@ -327,7 +336,7 @@
         const slots = document.getElementById('order-slots');
         if (state.orderedTiles.length === 0) {
           slots.innerHTML =
-            '<span style="color:var(--ink-muted);font-weight:700;font-size:0.92rem;">Tippe die Zahlen unten in der richtigen Reihenfolge an …</span>';
+            '<span style="color:var(--ink-soft);font-weight:700;font-size:0.9rem;">Zahlen unten der Reihe nach antippen …</span>';
         } else {
           slots.innerHTML = state.orderedTiles
             .map(
@@ -367,15 +376,18 @@
 
     if (q.type === 'neighbors') {
       el.answerArea.innerHTML = `
-        <div class="neighbor-table">
-          <div class="neighbor-col">
-            <label for="ans-left">${q.leftLabel}</label>
-            <input id="ans-left" class="num-input" type="number" inputmode="numeric" placeholder="?" />
+        <div class="book-table">
+          <div class="book-table-head">${q.leftLabel}</div>
+          <div class="book-table-head">${q.centerLabel || 'Z'}</div>
+          <div class="book-table-head">${q.rightLabel}</div>
+          <div class="book-table-cell">
+            <input id="ans-left" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.leftLabel} links" />
           </div>
-          <div class="neighbor-center num">${q.center}</div>
-          <div class="neighbor-col">
-            <label for="ans-right">${q.rightLabel}</label>
-            <input id="ans-right" class="num-input" type="number" inputmode="numeric" placeholder="?" />
+          <div class="book-table-cell">
+            <span class="book-table-center num">${q.center}</span>
+          </div>
+          <div class="book-table-cell">
+            <input id="ans-right" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.rightLabel} rechts" />
           </div>
         </div>
         ${
@@ -384,8 +396,8 @@
           <div class="closer-picker">
             <p>${q.closerQuestion}</p>
             <div class="choice-grid">
-              <button type="button" class="choice-btn" data-closer="left">← Der kleinere Nachbar</button>
-              <button type="button" class="choice-btn" data-closer="right">Der größere Nachbar →</button>
+              <button type="button" class="choice-btn" data-closer="left">← links (${q.leftLabel})</button>
+              <button type="button" class="choice-btn" data-closer="right">rechts (${q.rightLabel}) →</button>
             </div>
           </div>`
             : ''
@@ -406,11 +418,11 @@
 
     if (q.type === 'calc_and_qs') {
       el.answerArea.innerHTML = `
-        <div class="input-row" style="justify-content:center;">
-          <label for="ans-res">Ergebnis:</label>
-          <input id="ans-res" class="num-input md" type="number" inputmode="numeric" placeholder="?" />
-          <label for="ans-qs" style="margin-left:0.6rem;">Quersumme (Qs):</label>
-          <input id="ans-qs" class="num-input sm" type="number" inputmode="numeric" placeholder="?" />
+        <div class="inline-math-row num">
+          <span>${q.expr} =</span>
+          <input id="ans-res" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="Ergebnis" />
+          <span style="margin-left:0.5rem;">Qs:</span>
+          <input id="ans-qs" class="num-input sm" type="number" inputmode="numeric" placeholder="?" aria-label="Quersumme" />
         </div>
       `;
       return;
@@ -418,9 +430,9 @@
 
     if (q.type === 'div_rest') {
       el.answerArea.innerHTML = `
-        <div class="input-row" style="justify-content:center;">
-          <label for="ans-q">Ergebnis:</label>
-          <input id="ans-q" class="num-input sm" type="number" inputmode="numeric" placeholder="?" />
+        <div class="inline-math-row num">
+          <span>${q.expr} =</span>
+          <input id="ans-q" class="num-input sm" type="number" inputmode="numeric" placeholder="?" aria-label="Ergebnis" />
           <span>R</span>
           <input id="ans-r" class="num-input sm" type="number" inputmode="numeric" placeholder="?" aria-label="Rest" />
         </div>
