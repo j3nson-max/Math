@@ -10,10 +10,11 @@
   const state = {
     progress: loadProgress(),
     soundOn: true,
-    mode: null,          // topicId | 'probearbeit' | 'stolpersteine'
+    mode: null,          // topicId | 'probearbeit' | 'stolpersteine' | 'wiederholung'
     isExam: false,
     questions: [],
     index: 0,
+    attempts: 0,
     checked: false,
     results: [],         // { question, isCorrect, userSummary }
     // Temporärer Eingabe-Zustand für Klick-Aufgaben
@@ -22,14 +23,18 @@
     orderedTiles: []
   };
 
-  /* ---------- Persistenz ---------- */
+  /* ---------- Persistenz & Wiederholungskiste ---------- */
 
   function loadProgress() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.reviewQueue)) parsed.reviewQueue = [];
+        return parsed;
+      }
     } catch (_) {}
-    return { totalStars: 0, topics: {} };
+    return { totalStars: 0, topics: {}, reviewQueue: [] };
   }
 
   function saveProgress() {
@@ -49,6 +54,32 @@
     }
     saveProgress();
     updateStarHeader();
+  }
+
+  function addToReviewQueue(q) {
+    const key = `${q.topicId}:${q.tag}`;
+    const exists = state.progress.reviewQueue.some((item) => item.key === key);
+    if (!exists) {
+      state.progress.reviewQueue.push({
+        key,
+        topicId: q.topicId,
+        tag: q.tag,
+        addedAt: Date.now()
+      });
+      if (state.progress.reviewQueue.length > 16) {
+        state.progress.reviewQueue.shift();
+      }
+      saveProgress();
+    }
+  }
+
+  function removeFromReviewQueue(q) {
+    const key = q.reviewKey || `${q.topicId}:${q.tag}`;
+    const before = state.progress.reviewQueue.length;
+    state.progress.reviewQueue = state.progress.reviewQueue.filter((item) => item.key !== key);
+    if (state.progress.reviewQueue.length !== before) {
+      saveProgress();
+    }
   }
 
   /* ---------- Sanfte Sound-Effekte (Web Audio API) ---------- */
@@ -102,10 +133,12 @@
     homeBtn: document.getElementById('home-btn'),
     topicGrid: document.getElementById('topic-grid'),
     startExamBtn: document.getElementById('start-exam-btn'),
+    startReviewBtn: document.getElementById('start-review-btn'),
     startTrickyBtn: document.getElementById('start-tricky-btn'),
     backHomeBtn: document.getElementById('back-home-btn'),
     stepIndicator: document.getElementById('step-indicator'),
     progressFill: document.getElementById('practice-progress-fill'),
+    repeatNote: document.getElementById('repeat-note'),
     questionPrompt: document.getElementById('question-prompt'),
     hintToggleBtn: document.getElementById('hint-toggle-btn'),
     hintBox: document.getElementById('hint-box'),
@@ -140,6 +173,14 @@
 
   function renderHome() {
     updateStarHeader();
+
+    // Wiederholungskiste anzeigen, wenn gespeicherte Fehler vorhanden sind
+    const revCount = state.progress.reviewQueue.length;
+    if (el.startReviewBtn) {
+      el.startReviewBtn.classList.toggle('hidden', revCount === 0);
+      el.startReviewBtn.textContent = `Wiederholen (${revCount})`;
+    }
+
     el.topicGrid.innerHTML = MatheData.TOPICS.map((t) => {
       const stats = state.progress.topics[t.id] || { solved: 0, correct: 0 };
       const hasStars = stats.correct > 0;
@@ -164,7 +205,7 @@
   function startSession(modeId) {
     state.mode = modeId;
     state.isExam = modeId === 'probearbeit';
-    state.questions = MatheData.generateSession(modeId);
+    state.questions = MatheData.generateSession(modeId, state.progress.reviewQueue);
     state.index = 0;
     state.results = [];
     showView('practice');
@@ -176,6 +217,7 @@
   function renderQuestion() {
     const q = state.questions[state.index];
     state.checked = false;
+    state.attempts = 0;
     state.selectedChoice = null;
     state.selectedCloser = null;
     state.orderedTiles = [];
@@ -184,18 +226,23 @@
     el.stepIndicator.textContent = `${state.index + 1} / ${total}`;
     el.progressFill.style.width = `${Math.round((state.index / total) * 100)}%`;
 
+    if (el.repeatNote) {
+      el.repeatNote.classList.toggle('hidden', !q.isRepeat);
+    }
+
     el.questionPrompt.textContent = q.prompt;
     el.questionVisual.innerHTML = q.visualHtml || '';
 
-    // Merkhilfe zurücksetzen
+    // Hilfe mit vorgerechnetem Buch-Beispiel
     el.hintBox.classList.add('hidden');
-    el.hintBox.innerHTML = `<strong>Hilfe:</strong> ${q.hint}`;
+    el.hintBox.innerHTML = `<div><strong>Hilfe:</strong> ${q.hint}</div>${q.exampleHtml || ''}`;
     el.hintToggleBtn.textContent = '? Hilfe';
 
     // Feedback & Buttons zurücksetzen
     el.feedbackBanner.classList.add('hidden');
     el.feedbackBanner.className = 'feedback-banner hidden';
     el.checkBtn.classList.remove('hidden');
+    el.checkBtn.textContent = 'Prüfen';
     el.checkBtn.disabled = false;
     el.nextBtn.classList.add('hidden');
     el.nextBtn.textContent =
@@ -448,11 +495,21 @@
     return Number(inp.value.trim());
   }
 
-  function markInput(id, ok) {
+  function markInput(id, ok, lock) {
     const inp = document.getElementById(id);
     if (!inp) return;
+    inp.classList.remove('is-correct', 'is-wrong');
     inp.classList.add(ok ? 'is-correct' : 'is-wrong');
-    inp.disabled = true;
+    if (lock || ok) {
+      inp.disabled = true;
+    } else {
+      inp.disabled = false;
+      inp.addEventListener(
+        'input',
+        () => inp.classList.remove('is-wrong'),
+        { once: true }
+      );
+    }
   }
 
   function checkAnswer() {
@@ -461,6 +518,8 @@
     let isCorrect = false;
     let userSummary = '';
     let incomplete = false;
+    let inputData = {};
+    const fieldChecks = []; // [{ id, ok }]
 
     if (q.type === 'single_number') {
       const v = numVal('ans-main');
@@ -468,7 +527,8 @@
       else {
         isCorrect = v === q.expected;
         userSummary = `${v}${q.unit ? ' ' + q.unit : ''}`;
-        markInput('ans-main', isCorrect);
+        inputData = { val: v };
+        fieldChecks.push({ id: 'ans-main', ok: isCorrect });
       }
     } else if (q.type === 'custom_qs') {
       const v = numVal('ans-main');
@@ -476,7 +536,8 @@
       else {
         isCorrect = v >= 1 && v <= 1000 && MatheData.quersumme(v) === q.targetQs;
         userSummary = `${v} (Qs = ${MatheData.quersumme(Math.abs(v))})`;
-        markInput('ans-main', isCorrect);
+        inputData = { val: v };
+        fieldChecks.push({ id: 'ans-main', ok: isCorrect });
       }
     } else if (q.type === 'hze_input') {
       const h = numVal('ans-h');
@@ -491,10 +552,13 @@
         const okZahl = zahl === q.expected.zahl;
         isCorrect = okH && okZ && okE && okZahl;
         userSummary = `H:${h}, Z:${z}, E:${e} → ${zahl}`;
-        markInput('ans-h', okH);
-        markInput('ans-z', okZ);
-        markInput('ans-e', okE);
-        markInput('ans-zahl', okZahl);
+        inputData = { h, z, e, zahl };
+        fieldChecks.push(
+          { id: 'ans-h', ok: okH },
+          { id: 'ans-z', ok: okZ },
+          { id: 'ans-e', ok: okE },
+          { id: 'ans-zahl', ok: okZahl }
+        );
       }
     } else if (q.type === 'zerlegung') {
       const hVal = numVal('ans-hval');
@@ -507,20 +571,19 @@
         const okE = eVal === q.expected.eVal;
         isCorrect = okH && okZ && okE;
         userSummary = `${hVal} + ${zVal} + ${eVal}`;
-        markInput('ans-hval', okH);
-        markInput('ans-zval', okZ);
-        markInput('ans-eval', okE);
+        inputData = { hVal, zVal, eVal };
+        fieldChecks.push(
+          { id: 'ans-hval', ok: okH },
+          { id: 'ans-zval', ok: okZ },
+          { id: 'ans-eval', ok: okE }
+        );
       }
     } else if (q.type === 'compare' || q.type === 'multiple_choice') {
       if (!state.selectedChoice) incomplete = true;
       else {
         isCorrect = state.selectedChoice === q.expected;
         userSummary = state.selectedChoice;
-        el.answerArea.querySelectorAll('.choice-btn').forEach((btn) => {
-          btn.disabled = true;
-          if (btn.dataset.val === q.expected) btn.classList.add('is-correct');
-          else if (btn.dataset.val === state.selectedChoice && !isCorrect) btn.classList.add('is-wrong');
-        });
+        inputData = { choice: state.selectedChoice };
       }
     } else if (q.type === 'order') {
       if (state.orderedTiles.length < q.expected.length) incomplete = true;
@@ -528,6 +591,7 @@
         const vals = state.orderedTiles.map((t) => t.val);
         isCorrect = vals.every((v, i) => v === q.expected[i]);
         userSummary = vals.join(', ');
+        inputData = { vals };
       }
     } else if (q.type === 'neighbors') {
       const l = numVal('ans-left');
@@ -539,15 +603,11 @@
         const okC = !q.askCloser || state.selectedCloser === q.expected.closer;
         isCorrect = okL && okR && okC;
         userSummary = `${l} | ${q.center} | ${r}`;
-        markInput('ans-left', okL);
-        markInput('ans-right', okR);
-        if (q.askCloser) {
-          el.answerArea.querySelectorAll('[data-closer]').forEach((btn) => {
-            btn.disabled = true;
-            if (btn.dataset.closer === q.expected.closer) btn.classList.add('is-correct');
-            else if (btn.dataset.closer === state.selectedCloser && !okC) btn.classList.add('is-wrong');
-          });
-        }
+        inputData = { left: l, right: r, closer: state.selectedCloser };
+        fieldChecks.push(
+          { id: 'ans-left', ok: okL },
+          { id: 'ans-right', ok: okR }
+        );
       }
     } else if (q.type === 'calc_and_qs') {
       const res = numVal('ans-res');
@@ -558,8 +618,11 @@
         const okQs = qs === q.expected.qs;
         isCorrect = okRes && okQs;
         userSummary = `Ergebnis ${res}, Qs ${qs}`;
-        markInput('ans-res', okRes);
-        markInput('ans-qs', okQs);
+        inputData = { res, qs };
+        fieldChecks.push(
+          { id: 'ans-res', ok: okRes },
+          { id: 'ans-qs', ok: okQs }
+        );
       }
     } else if (q.type === 'div_rest') {
       const qVal = numVal('ans-q');
@@ -570,16 +633,60 @@
         const okR = rVal === q.expected.r;
         isCorrect = okQ && okR;
         userSummary = `${qVal} R ${rVal}`;
-        markInput('ans-q', okQ);
-        markInput('ans-r', okR);
+        inputData = { q: qVal, r: rVal };
+        fieldChecks.push(
+          { id: 'ans-q', ok: okQ },
+          { id: 'ans-r', ok: okR }
+        );
       }
     }
 
     if (incomplete) {
-      el.feedbackBanner.className = 'feedback-banner error';
+      el.feedbackBanner.className = 'feedback-banner retry';
       el.feedbackBanner.innerHTML =
-        '<strong>Noch nicht ganz fertig!</strong> Fülle bitte alle Felder aus oder wähle eine Antwort, bevor du prüfst.';
+        '<strong>Noch nicht ganz fertig!</strong> Fülle bitte alle Felder aus oder wähle eine Antwort.';
       return;
+    }
+
+    state.attempts += 1;
+
+    // 1. Fehler im Übungsmodus → Zweiter Versuch mit gezieltem Diagnose-Hinweis!
+    if (!isCorrect && !state.isExam && state.attempts === 1) {
+      playTone(false);
+      fieldChecks.forEach((f) => markInput(f.id, f.ok, false));
+      const hintMsg = MatheData.diagnoseError(q, inputData);
+      el.feedbackBanner.className = 'feedback-banner retry';
+      el.feedbackBanner.innerHTML = `<strong>Probiere es noch einmal!</strong> ${hintMsg}`;
+      el.checkBtn.textContent = 'Nochmal prüfen';
+
+      // Erstes falsches Feld direkt fokussieren
+      const firstWrong = fieldChecks.find((f) => !f.ok);
+      if (firstWrong) {
+        const inp = document.getElementById(firstWrong.id);
+        if (inp) {
+          inp.focus();
+          inp.select();
+        }
+      }
+      return;
+    }
+
+    // Endgültige Auswertung (richtig, Probearbeit oder 2. Versuch)
+    fieldChecks.forEach((f) => markInput(f.id, f.ok, true));
+    if (q.type === 'compare' || q.type === 'multiple_choice') {
+      el.answerArea.querySelectorAll('.choice-btn').forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.val === q.expected) btn.classList.add('is-correct');
+        else if (btn.dataset.val === state.selectedChoice && !isCorrect) btn.classList.add('is-wrong');
+      });
+    }
+    if (q.type === 'neighbors' && q.askCloser) {
+      const okC = state.selectedCloser === q.expected.closer;
+      el.answerArea.querySelectorAll('[data-closer]').forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.closer === q.expected.closer) btn.classList.add('is-correct');
+        else if (btn.dataset.closer === state.selectedCloser && !okC) btn.classList.add('is-wrong');
+      });
     }
 
     state.checked = true;
@@ -587,15 +694,33 @@
     recordTopicResult(q.topicId, isCorrect);
     playTone(isCorrect);
 
+    // Wiederholungskiste & Runden-Wiederholung pflegen
+    if (!isCorrect) {
+      addToReviewQueue(q);
+      if (!state.isExam && !q.isRepeat) {
+        const retryQ = MatheData.generateSimilarQuestion(q);
+        retryQ.isRepeat = true;
+        state.questions.push(retryQ);
+        el.stepIndicator.textContent = `${state.index + 1} / ${state.questions.length}`;
+      }
+    } else if (state.attempts === 1) {
+      removeFromReviewQueue(q);
+    }
+
     el.feedbackBanner.className = `feedback-banner ${isCorrect ? 'success' : 'error'}`;
     if (isCorrect) {
-      const cheers = ['Super gemacht!', 'Klasse gerechnet!', 'Genau richtig!', 'Stark gelöst!'];
+      const cheers =
+        state.attempts === 2
+          ? ['Stark! Beim zweiten Versuch geklappt!', 'Genau richtig verbessert!']
+          : ['Super gelöst!', 'Genau hingeschaut!', 'Klasse gerechnet!', 'Stark gemacht!'];
       const cheer = cheers[state.index % cheers.length];
       el.feedbackBanner.innerHTML = `<strong>★ ${cheer}</strong> ${q.explain}`;
     } else {
-      el.feedbackBanner.innerHTML = `<strong>Fast! Schau mal:</strong> ${q.explain}`;
+      el.feedbackBanner.innerHTML = `<strong>Hier ist die Lösung:</strong> ${q.explain}`;
     }
 
+    el.nextBtn.textContent =
+      state.index + 1 === state.questions.length ? 'Auswertung →' : 'Weiter →';
     el.checkBtn.classList.add('hidden');
     el.nextBtn.classList.remove('hidden');
     el.nextBtn.focus();
@@ -668,8 +793,20 @@
   });
 
   el.startExamBtn.addEventListener('click', () => startSession('probearbeit'));
+  if (el.startReviewBtn) {
+    el.startReviewBtn.addEventListener('click', () => {
+      if (state.progress.reviewQueue.length > 0) startSession('wiederholung');
+    });
+  }
   el.startTrickyBtn.addEventListener('click', () => startSession('stolpersteine'));
-  el.retryBtn.addEventListener('click', () => startSession(state.mode));
+  el.retryBtn.addEventListener('click', () => {
+    if (state.mode === 'wiederholung' && state.progress.reviewQueue.length === 0) {
+      renderHome();
+      showView('home');
+    } else {
+      startSession(state.mode);
+    }
+  });
 
   el.hintToggleBtn.addEventListener('click', () => {
     const isHidden = el.hintBox.classList.toggle('hidden');
