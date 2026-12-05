@@ -38,6 +38,9 @@
           <button type="button" id="start-exam-btn" class="btn btn-primary">
             Probearbeit (14 Aufgaben)
           </button>
+          <button type="button" id="start-review-btn" class="btn btn-review hidden">
+            Wiederholen (0)
+          </button>
           <button type="button" id="start-tricky-btn" class="btn btn-secondary">
             Stolpersteine üben
           </button>
@@ -64,6 +67,7 @@
       </div>
 
       <article class="question-card">
+        <div id="repeat-note" class="repeat-note hidden"><span>Noch einmal üben</span></div>
         <h2 id="question-prompt" class="question-prompt">Lade Aufgabe …</h2>
 
         <div id="question-visual" class="question-visual"></div>
