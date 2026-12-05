@@ -1013,6 +1013,91 @@ input[type="number"],
   }
 }
 
+/* Zurück-Button in der Fokus-Leiste */
+.back-btn {
+  padding: 0.4rem 0.85rem;
+  min-height: 38px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--bg-card);
+  color: var(--ink);
+}
+
+.back-btn:hover {
+  background: var(--bg-soft);
+  border-color: var(--line-strong);
+}
+
+/* Buch-Vertraute V | Z | N / NZ | Z | NZ / NH | Z | NH Tabelle */
+.book-table {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(96px, 126px));
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.book-table-head {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: center;
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1.5px solid var(--line-strong);
+  border-right: 1px solid #bfdbfe;
+}
+
+.book-table-head:last-of-type {
+  border-right: none;
+}
+
+.book-table-cell {
+  display: grid;
+  place-items: center;
+  padding: 0.7rem 0.45rem;
+  border-right: 1px solid var(--line);
+}
+
+.book-table-cell:last-child {
+  border-right: none;
+}
+
+.book-table-center {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Inline-Buchaufgabe (z. B. 254 ≈ [  ], 210 € + [  ] € = 300 €) */
+.inline-math-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.book-chip {
+  display: inline-block;
+  background: #fef3c7;
+  color: #78350f;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  padding: 0.45rem 1.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fde68a;
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */
@@ -1031,9 +1116,14 @@ input[type="number"],
     grid-template-columns: repeat(3, 54px) 90px;
   }
 
-  .neighbor-table {
-    grid-template-columns: 1fr;
-    gap: 0.8rem;
+  .book-table {
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    width: 100%;
+  }
+
+  .book-table .num-input {
+    width: 78px;
+    font-size: 1.2rem;
   }
 
   .action-row {
@@ -1045,3 +1135,4 @@ input[type="number"],
     width: 100%;
   }
 }
+
