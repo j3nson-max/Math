@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mathe-Trainer Klasse 3 — 2. Lernzielkontrolle</title>
+  <meta name="description" content="Interaktiver Mathe-Trainer für die 3. Klasse zur Vorbereitung auf die 2. Lernzielkontrolle: Steckbriefe, Zahlenstrahl, Nachbarzahlen, Runden, Quersumme, Zahlenrätsel und Sachaufgaben." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button type="button" id="home-btn" class="brand-btn" aria-label="Zur Startseite">
+        <div class="brand-mark" aria-hidden="true">3.</div>
+        <div>
+          <div class="brand-title">Mathe-Trainer</div>
+          <div class="brand-subtitle">Klasse 3 · 2. Lernzielkontrolle</div>
+        </div>
+      </button>
+      <div class="header-actions">
+        <div class="star-counter" title="Gesammelte Sterne">
+          <span aria-hidden="true">★</span>
+          <span id="total-stars" class="num">0</span>
+        </div>
+        <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="true" aria-label="Töne an oder aus" title="Töne an/aus">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ================= STARTSEITE ================= -->
+    <section id="view-home" aria-label="Themenübersicht">
+      <div class="hero-card">
+        <div class="hero-text">
+          <h1>Fit für die Mathearbeit!</h1>
+          <p>
+            Wähle ein Thema zum Üben aus oder starte direkt eine gemischte Probearbeit
+            mit Aufgaben aus allen 7 Bereichen bis 1&nbsp;000.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="start-exam-btn" class="btn btn-primary">
+            Probearbeit starten (14 Aufgaben)
+          </button>
+        </div>
+      </div>
+
+      <h2 class="section-heading">
+        <span>Alle 7 Themen der Lernzielkontrolle</span>
+        <span class="meta">Zahlenraum bis 1 000</span>
+      </h2>
+
+      <div id="topic-grid" class="topic-grid"></div>
+
+      <div class="special-banner">
+        <div class="special-banner-info">
+          <h2>Stolperstein-Training</h2>
+          <p>
+            Trainiert gezielt knifflige Stellen: fehlende Nullen (z.&nbsp;B. 208 &amp; 280),
+            Übergänge (899 → 900), Runden mit 9ern, Quersummen mit 0 und Sortieren.
+          </p>
+        </div>
+        <button type="button" id="start-tricky-btn" class="btn btn-amber">
+          Stolpersteine üben (8 Aufgaben)
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= ÜBUNGS- / PROBEARBEIT-ANSICHT ================= -->
+    <section id="view-practice" class="hidden" aria-label="Aufgabe bearbeiten">
+      <div class="practice-topbar">
+        <button type="button" id="back-home-btn" class="btn btn-ghost">← Zurück zur Übersicht</button>
+        <div class="practice-meta">
+          <span id="practice-topic-pill" class="topic-pill">Thema</span>
+          <span id="step-indicator" class="step-indicator">Aufgabe 1 von 8</span>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="practice-progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <article class="question-card">
+        <div class="hint-toggle-row">
+          <button type="button" id="hint-toggle-btn" class="btn btn-ghost" style="font-size:0.9rem;">
+            Merkhilfe anzeigen
+          </button>
+        </div>
+
+        <span id="question-tag" class="question-tag">Aufgabe</span>
+        <h2 id="question-prompt" class="question-prompt">Lade Aufgabe …</h2>
+
+        <div id="hint-box" class="hint-box hidden"></div>
+        <div id="question-visual" class="question-visual"></div>
+        <div id="answer-area" class="answer-area"></div>
+        <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite"></div>
+
+        <div class="action-row">
+          <span style="font-size:0.85rem;color:var(--ink-muted);font-weight:700;">
+            Tipp: Mit „Prüfen“ siehst du sofort die Erklärung.
+          </span>
+          <div style="display:flex;gap:0.65rem;">
+            <button type="button" id="check-btn" class="btn btn-primary">Prüfen</button>
+            <button type="button" id="next-btn" class="btn btn-primary hidden">Nächste Aufgabe →</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================= AUSWERTUNG ================= -->
+    <section id="view-summary" class="hidden" aria-label="Auswertung">
+      <div class="summary-card">
+        <div id="summary-stars" class="summary-stars" aria-hidden="true">★★★</div>
+        <h2 id="summary-score" class="summary-score">0 von 0 Aufgaben richtig</h2>
+        <p id="summary-msg" class="summary-msg"></p>
+
+        <div id="review-list" class="review-list"></div>
+
+        <div class="summary-actions">
+          <button type="button" id="retry-btn" class="btn btn-primary">Neue Runde starten</button>
+          <button type="button" id="summary-home-btn" class="btn btn-secondary">Zur Themenübersicht</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
