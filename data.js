@@ -270,8 +270,8 @@
       const num = h * 100 + z * 10 + e;
       return {
         topicId: 'steckbriefe',
-        tag: 'Geheimschrift lesen',
-        prompt: 'Welche Zahl ist in Geheimschrift dargestellt? Trage H, Z, E und die Zahl ein.',
+        tag: 'Stellenwerttafel',
+        prompt: 'Trage die Zahl in die Stellenwerttafel ein.',
         hint: 'Zähle zuerst die roten Quadrate (Hunderter), dann die roten Striche (Zehner) und dann die Punkte (Einer). Fehlt etwas, schreibe eine 0!',
         visualHtml: renderGeheimschriftSVG(num),
         type: 'hze_input',
@@ -328,9 +328,9 @@
 
       return {
         topicId: 'steckbriefe',
-        tag: 'Stellenwert-Karten sortieren',
-        prompt: 'Achtung, die Karten sind durcheinander! Wie heißt die Zahl?',
-        hint: 'Sortiere im Kopf immer in der Reihenfolge H – Z – E. Wenn eine Karte fehlt (z. B. kein Zehner oder kein Einer), steht an dieser Stelle eine 0!',
+        tag: 'Wie heißt die Zahl?',
+        prompt: 'Wie heißt die Zahl?',
+        hint: 'Achte auf die richtige Reihenfolge: H – Z – E. Wenn eine Karte fehlt (z. B. kein Zehner oder kein Einer), steht an dieser Stelle eine 0!',
         visualHtml: cardsHtml,
         type: 'single_number',
         unit: '',
@@ -348,8 +348,8 @@
       const num = h * 100 + z * 10 + e;
       return {
         topicId: 'steckbriefe',
-        tag: 'Steckbrief: Zahl zerlegen',
-        prompt: `Zerlege die Zahl ${num} in Hunderter, Zehner und Einer.`,
+        tag: 'Zahl zerlegen',
+        prompt: 'Zerlege die Zahl.',
         hint: 'Beispiel: 237 = 200 + 30 + 7. Wenn bei den Zehnern eine 0 steht, schreibe 0.',
         visualHtml: `
           <div class="steckbrief-frame">
@@ -372,12 +372,12 @@
     const wort = zahlZuWort(num);
     return {
       topicId: 'steckbriefe',
-      tag: 'Steckbrief: Zahlwort lesen',
-      prompt: 'Schreibe das Zahlwort als Zahl.',
-      hint: 'Höre genau hin: Im Deutschen sprechen wir erst die Hunderter, dann die Einer und dann die Zehner (z. B. einhundert-fünf-und-zwanzig = 125).',
+      tag: 'Steckbrief',
+      prompt: 'Vervollständige den Steckbrief. Wie heißt die Zahl?',
+      hint: 'Lies genau: Erst die Hunderter, dann die Einer und dann die Zehner (z. B. einhundertfünfundzwanzig = 125).',
       visualHtml: `
         <div class="steckbrief-frame">
-          <div class="steckbrief-word" style="font-size:1.3rem;">${wort}</div>
+          <div class="steckbrief-word" style="font-size:1.3rem;color:var(--ink);">${wort}</div>
         </div>
       `,
       type: 'single_number',
@@ -407,14 +407,14 @@
 
       return {
         topicId: 'zahlenstrahl',
-        tag: 'Zahlenstrahl ablesen',
+        tag: 'Zahlenstrahl',
         prompt: 'Auf welche Zahl zeigt der rote Pfeil?',
         hint: `Suche zuerst den Zehnerstrich links vom Pfeil (${baseTen}). Der mittlere Strich ist immer die 5 (${baseTen + 5}). Zähle die Einer-Striche genau ab!`,
         visualHtml: renderNumberLineSVG(minVal, maxVal, target, 10),
         type: 'single_number',
         unit: '',
         expected: target,
-        explain: `Der rote Pfeil steht ${stepsFromTen} Striche rechts von ${baseTen} → das ist die Zahl ${target}.`
+        explain: `Der rote Pfeil steht ${stepsFromTen} Striche rechts von ${baseTen} → ${target}.`
       };
     }
 
@@ -430,15 +430,15 @@
       return {
         topicId: 'zahlenstrahl',
         tag: 'Zahlen vergleichen',
-        prompt: 'Welches Zeichen gehört in den Kreis: <, > oder =?',
-        hint: 'Vergleiche immer von links nach rechts: erst die Hunderter, dann die Zehner, dann die Einer. Das Krokodilmaul (< oder >) öffnet sich immer zur größeren Zahl!',
+        prompt: '<, > oder =?',
+        hint: 'Vergleiche immer von links nach rechts: erst die Hunderter, dann die Zehner, dann die Einer.',
         visualHtml: '',
         type: 'compare',
         left: a,
         right: b,
         expected,
         explain: `${a} ${expected} ${b}, weil ${
-          expected === '=' ? 'beide Zahlen genau gleich groß sind' : `${Math.max(a, b)} größer ist als ${Math.min(a, b)}`
+          expected === '=' ? 'beide Zahlen gleich groß sind' : `${Math.max(a, b)} größer ist als ${Math.min(a, b)}`
         }.`
       };
     }
@@ -459,19 +459,19 @@
 
     return {
       topicId: 'zahlenstrahl',
-      tag: 'Zahlen ordnen',
+      tag: 'Ordne nach der Größe',
       prompt: desc
-        ? 'Ordne nach der Größe. Beginne mit der GRÖSSTEN Zahl!'
-        : 'Ordne nach der Größe. Beginne mit der KLEINSTEN Zahl!',
+        ? 'Ordne nach der Größe. Beginne mit der größten Zahl.'
+        : 'Ordne nach der Größe. Beginne mit der kleinsten Zahl.',
       hint: desc
-        ? 'Lies genau: Starte diesmal mit der GRÖSSTEN Zahl und werde immer kleiner!'
-        : 'Starte mit der KLEINSTEN Zahl und werde immer größer!',
+        ? 'Beginne mit der größten Zahl und werde immer kleiner.'
+        : 'Beginne mit der kleinsten Zahl und werde immer größer.',
       visualHtml: '',
       type: 'order',
       direction: desc ? 'desc' : 'asc',
       tiles,
       expected,
-      explain: `Die richtige Reihenfolge (${desc ? 'größte zuerst' : 'kleinste zuerst'}) ist: ${expected.join(' , ')}.`
+      explain: `Richtige Reihenfolge (${desc ? 'größte zuerst' : 'kleinste zuerst'}): ${expected.join(', ')}.`
     };
   }
 
@@ -487,22 +487,22 @@
       const z = mode === 'vn_tricky' ? pick(trickyNums) : randInt(112, 988);
       return {
         topicId: 'nachbarzahlen',
-        tag: 'Vorgänger & Nachfolger',
-        prompt: `Finde den Vorgänger (V) und den Nachfolger (N) von ${z}.`,
-        hint: 'Vorgänger = 1 weniger (− 1). Nachfolger = 1 mehr (+ 1). Achte besonders auf Zehner- und Hunderterübergänge (z. B. nach 899 kommt 900)!',
+        tag: 'Vorgänger und Nachfolger',
+        prompt: 'Notiere Vorgänger (V) und Nachfolger (N).',
+        hint: 'Vorgänger = 1 weniger (− 1). Nachfolger = 1 mehr (+ 1). Achte auf Zehner- und Hunderterübergänge (z. B. 899 → 900)!',
         visualHtml: '',
         type: 'neighbors',
         center: z,
-        leftLabel: 'Vorgänger (V)',
-        rightLabel: 'Nachfolger (N)',
+        leftLabel: 'V',
+        centerLabel: 'Z',
+        rightLabel: 'N',
         askCloser: false,
         expected: { left: z - 1, right: z + 1 },
-        explain: `Der Vorgänger von ${z} ist ${z - 1}, der Nachfolger ist ${z + 1}.`
+        explain: `Vorgänger von ${z} ist ${z - 1}, Nachfolger ist ${z + 1}.`
       };
     }
 
     if (mode === 'nz') {
-      // Zahl nicht auf 0 oder 5 enden lassen, damit "näherer Zehner" eindeutig ist
       const tens = randInt(12, 97) * 10;
       const e = pick([1, 2, 3, 4, 6, 7, 8, 9]);
       const z = tens + e;
@@ -512,17 +512,18 @@
       return {
         topicId: 'nachbarzahlen',
         tag: 'Nachbarzehner (NZ)',
-        prompt: `Finde beide Nachbarzehner von ${z} und wähle aus, welcher näher liegt.`,
-        hint: `Zwischen welchen beiden Zehnerzahlen liegt ${z}? Schau auf die Einerstelle (${e}), um zu sehen, welcher Zehner näher ist.`,
+        prompt: 'Notiere die Nachbarzehner (NZ). Welcher Zehner ist am nächsten?',
+        hint: `${z} liegt zwischen ${left} und ${right}. Schau auf die Einerstelle (${e}), um zu sehen, welcher Zehner näher liegt.`,
         visualHtml: '',
         type: 'neighbors',
         center: z,
-        leftLabel: 'kleinerer NZ',
-        rightLabel: 'größerer NZ',
+        leftLabel: 'NZ',
+        centerLabel: 'Z',
+        rightLabel: 'NZ',
         askCloser: true,
-        closerQuestion: 'Welcher Nachbarzehner ist näher?',
+        closerQuestion: 'Welcher Zehner ist am nächsten?',
         expected: { left, right, closer },
-        explain: `${z} liegt zwischen ${left} und ${right}. Näher an ${z} liegt ${closer === 'left' ? left : right}.`
+        explain: `${z} liegt zwischen ${left} und ${right}. ${closer === 'left' ? left : right} ist näher an ${z}.`
       };
     }
 
@@ -537,17 +538,18 @@
     return {
       topicId: 'nachbarzahlen',
       tag: 'Nachbarhunderter (NH)',
-      prompt: `Finde beide Nachbarhunderter von ${z} und wähle aus, welcher näher liegt.`,
-      hint: `Zwischen welchen beiden Hundertern liegt ${z}? Bis 49 ist der kleinere Hunderter näher, ab 51 der größere.`,
+      prompt: 'Notiere die Nachbarhunderter (NH). Welcher Hunderter ist am nächsten?',
+      hint: `${z} liegt zwischen ${left} und ${right}. Bis 49 ist der kleinere Hunderter näher, ab 51 der größere.`,
       visualHtml: '',
       type: 'neighbors',
       center: z,
-      leftLabel: 'kleinerer NH',
-      rightLabel: 'größerer NH',
+      leftLabel: 'NH',
+      centerLabel: 'Z',
+      rightLabel: 'NH',
       askCloser: true,
-      closerQuestion: 'Welcher Nachbarhunderter ist näher?',
+      closerQuestion: 'Welcher Hunderter ist am nächsten?',
       expected: { left, right, closer },
-      explain: `${z} liegt zwischen ${left} und ${right}. Näher an ${z} liegt ${closer === 'left' ? left : right}.`
+      explain: `${z} liegt zwischen ${left} und ${right}. ${closer === 'left' ? left : right} ist näher an ${z}.`
     };
   }
 
@@ -567,20 +569,15 @@
       const e = num % 10;
       return {
         topicId: 'runden',
-        tag: 'Auf Zehner runden',
-        prompt: `Runde die Zahl ${num} auf Zehner.`,
-        hint: `Schau auf die Einerstelle (${e}): Bei 0, 1, 2, 3, 4 wird abgerundet. Ab 5 (5, 6, 7, 8, 9) wird aufgerundet!`,
-        visualHtml: `
-          <div class="compare-stage">
-            <div class="compare-num num">${num}</div>
-            <div style="font-size:2rem;font-weight:800;color:var(--brand-primary);">≈</div>
-            <div class="compare-num num" style="background:var(--bg-accent-soft);color:var(--brand-primary);">?</div>
-          </div>
-        `,
+        tag: 'Runde auf Zehner',
+        prompt: 'Runde auf Zehner.',
+        hint: `Ab 5 wird aufgerundet! Schau auf die Einerstelle (${e}): bei 0–4 abrunden, bei 5–9 aufrunden.`,
+        visualHtml: '',
         type: 'single_number',
+        inlinePrefix: `${num} ≈`,
         unit: '',
         expected: rounded,
-        explain: `Bei ${num} steht an der Einerstelle eine ${e}. Deshalb wird ${e >= 5 ? 'aufgerundet' : 'abgerundet'}: ${num} ≈ ${rounded}.`
+        explain: `Bei ${num} steht an der Einerstelle eine ${e} → ${e >= 5 ? 'aufrunden' : 'abrunden'}: ${num} ≈ ${rounded}.`
       };
     }
 
@@ -591,20 +588,15 @@
       const z = Math.floor((num % 100) / 10);
       return {
         topicId: 'runden',
-        tag: 'Auf Hunderter runden',
-        prompt: `Runde die Zahl ${num} auf Hunderter.`,
-        hint: `Schau auf die Zehnerstelle (${z}): Bei 0, 1, 2, 3, 4 wird abgerundet. Ab 5 (5, 6, 7, 8, 9) wird aufgerundet!`,
-        visualHtml: `
-          <div class="compare-stage">
-            <div class="compare-num num">${num}</div>
-            <div style="font-size:2rem;font-weight:800;color:var(--brand-primary);">≈</div>
-            <div class="compare-num num" style="background:var(--bg-accent-soft);color:var(--brand-primary);">?</div>
-          </div>
-        `,
+        tag: 'Runde auf Hunderter',
+        prompt: 'Runde auf Hunderter.',
+        hint: `Ab 5 wird aufgerundet! Schau auf die Zehnerstelle (${z}): bei 0–4 abrunden, bei 5–9 aufrunden.`,
+        visualHtml: '',
         type: 'single_number',
+        inlinePrefix: `${num} ≈`,
         unit: '',
         expected: rounded,
-        explain: `Bei ${num} steht an der Zehnerstelle eine ${z}. Deshalb wird ${z >= 5 ? 'aufgerundet' : 'abgerundet'}: ${num} ≈ ${rounded}.`
+        explain: `Bei ${num} steht an der Zehnerstelle eine ${z} → ${z >= 5 ? 'aufrunden' : 'abrunden'}: ${num} ≈ ${rounded}.`
       };
     }
 
@@ -619,10 +611,10 @@
     const options = shuffle([correctVal, ...distractors]);
     return {
       topicId: 'runden',
-      tag: 'Rückwärts-Runden',
-      prompt: `Anton hat eine Zahl auf Zehner gerundet und erhält ${targetTen}. Welche Zahl passt?`,
+      tag: 'Welche Zahl könnte gerundet sein?',
+      prompt: 'Welche Zahl könnte Anton gerundet haben?',
       hint: `Alle Zahlen von ${targetTen - 5} bis ${targetTen + 4} ergeben auf Zehner gerundet ${targetTen}.`,
-      visualHtml: '',
+      visualHtml: `<div style="text-align:center;"><span class="book-chip">gerundet auf Zehner: ${targetTen}</span></div>`,
       type: 'multiple_choice',
       options: options.map(String),
       expected: String(correctVal),
@@ -647,17 +639,14 @@
       return {
         topicId: 'quersumme',
         tag: 'Quersumme berechnen',
-        prompt: `Berechne die Quersumme (Qs) der Zahl ${num}.`,
-        hint: 'Zähle jede einzelne Ziffer der Zahl zusammen! Eine 0 bleibt einfach + 0 (z. B. bei 102 rechnest du 1 + 0 + 2 = 3).',
-        visualHtml: `
-          <div class="compare-stage">
-            <div class="compare-num num">${num}</div>
-          </div>
-        `,
+        prompt: 'Berechne die Quersumme der Zahl.',
+        hint: 'Zähle alle einzelnen Ziffern zusammen. Eine 0 bleibt + 0 (z. B. bei 102: 1 + 0 + 2 = 3).',
+        visualHtml: '',
         type: 'single_number',
+        inlinePrefix: `Qs von ${num}:`,
         unit: '',
         expected: qs,
-        explain: `Quersumme von ${num}: ${digits.join(' + ')} = ${qs}.`
+        explain: `Qs von ${num}: ${digits.join(' + ')} = ${qs}.`
       };
     }
 
@@ -679,17 +668,14 @@
       const qs = quersumme(t.res);
       return {
         topicId: 'quersumme',
-        tag: 'Rechnen & Quersumme',
-        prompt: `Rechne zuerst die Aufgabe aus und berechne dann die Quersumme des Ergebnisses.`,
-        hint: 'Schritt 1: Ergebnis ausrechnen. Schritt 2: Alle Ziffern des Ergebnisses zusammenzählen.',
-        visualHtml: `
-          <div class="compare-stage">
-            <div class="compare-num num">${t.expr}</div>
-          </div>
-        `,
+        tag: 'Quersumme des Ergebnisses',
+        prompt: 'Berechne die Quersumme des Ergebnisses.',
+        hint: 'Rechne zuerst die Aufgabe aus und zähle dann alle Ziffern des Ergebnisses zusammen.',
+        visualHtml: '',
         type: 'calc_and_qs',
+        expr: t.expr,
         expected: { res: t.res, qs },
-        explain: `${t.expr} = ${t.res}. Die Quersumme von ${t.res} ist ${String(t.res).split('').join(' + ')} = ${qs}.`
+        explain: `${t.expr} = ${t.res}. Qs von ${t.res}: ${String(t.res).split('').join(' + ')} = ${qs}.`
       };
     }
 
@@ -697,17 +683,13 @@
     const targetQs = pick([6, 8, 9, 10, 12, 13, 14, 15, 17]);
     return {
       topicId: 'quersumme',
-      tag: 'Zahl zur Quersumme finden',
-      prompt: `Schreibe irgendeine Zahl bis 1000 auf, die die Quersumme ${targetQs} hat!`,
-      hint: `Überlege dir 2 oder 3 Ziffern, die zusammen ${targetQs} ergeben (z. B. 5 + ${targetQs - 5 > 9 ? '4 + ' + (targetQs - 9) : targetQs - 5} = ${targetQs}).`,
-      visualHtml: `
-        <div class="compare-stage">
-          <div class="compare-num" style="background:var(--bg-amber-soft);color:#92400e;">Qs = ${targetQs}</div>
-        </div>
-      `,
+      tag: 'Passende Zahl finden',
+      prompt: 'Finde eine passende Zahl bis 1 000.',
+      hint: `Überlege dir 2 oder 3 Ziffern, die zusammen ${targetQs} ergeben.`,
+      visualHtml: `<div style="text-align:center;"><span class="book-chip">Qs ${targetQs}</span></div>`,
       type: 'custom_qs',
       targetQs,
-      explain: `Jede Zahl zwischen 1 und 1000, deren Ziffernsumme ${targetQs} ist, ist richtig!`
+      explain: `Jede Zahl zwischen 1 und 1000 mit der Quersumme ${targetQs} ist richtig.`
     };
   }
 
@@ -801,7 +783,7 @@
     return {
       topicId: 'zahlenraetsel',
       tag: 'Zahlenrätsel',
-      prompt: 'Löse das Zahlenrätsel! Wie heißt die gesuchte Zahl?',
+      prompt: 'Löse das Zahlenrätsel.',
       hint: r.hint,
       visualHtml: `<div class="story-card">${r.text}</div>`,
       type: 'single_number',
@@ -833,69 +815,69 @@
   const WORD_PROBLEMS = [
     {
       tag: 'Sachaufgabe mit Geld',
-      text: 'Leonie hat 140 € in ihrer Spardose. Sie wünscht sich eine neue Gitarre. Diese kostet 230 €. Wie viel Euro muss Leonie noch sparen?',
+      text: 'Leonie hat 140 € in ihrer Spardose. Sie wünscht sich eine neue Gitarre. Diese kostet 230 €. Wie viel Geld muss Leonie noch sparen?',
       unit: '€',
       answer: 90,
       hint: 'Rechne von 140 € bis 230 € (z. B. erst + 60 bis 200, dann + 30 bis 230).',
-      explain: 'Rechnung: 230 € − 140 € = 90 €. Antwort: Leonie muss noch 90 € sparen.'
+      explain: 'L: 230 € − 140 € = 90 €. A: Leonie muss noch 90 € sparen.'
     },
     {
       tag: 'Sachaufgabe mit Geld',
-      text: 'Familie Wagner kauft einen neuen Fahrradanhänger für 365 €. Papa gibt dem Verkäufer 400 €. Wie viel Euro bekommt er zurück?',
+      text: 'Familie Wagner kauft einen neuen Fahrradanhänger. Der kostet 365 €. Papa gibt dem Verkäufer 400 €. Wie viel Euro bekommt er zurück?',
       unit: '€',
       answer: 35,
       hint: 'Ergänze von 365 € bis 400 €: erst + 5 bis 370, dann + 30 bis 400.',
-      explain: 'Rechnung: 400 € − 365 € = 35 €. Antwort: Papa bekommt 35 € zurück.'
+      explain: 'L: 400 € − 365 € = 35 €. A: Er bekommt 35 € zurück.'
     },
     {
       tag: 'Sachaufgabe mit Geld',
       text: 'Emil möchte sich einen Roller kaufen. Dieser kostet 120 €. Emil hat schon die Hälfte gespart und bekommt noch 20 € von Oma. Wie viel Euro fehlen ihm noch?',
       unit: '€',
       answer: 40,
-      hint: 'Schritt 1: Die Hälfte von 120 € ist 60 €. Schritt 2: Plus 20 € von Oma = 80 €. Schritt 3: Wie viel fehlt bis 120 €?',
-      explain: 'Hälfte von 120 € = 60 €. 60 € + 20 € = 80 €. 120 € − 80 € = 40 € fehlen ihm noch.'
+      hint: 'Die Hälfte von 120 € ist 60 €. Plus 20 € von Oma = 80 €. Wie viel fehlt bis 120 €?',
+      explain: 'L: 60 € + 20 € = 80 €; 120 € − 80 € = 40 €. A: Ihm fehlen noch 40 €.'
     },
     {
       tag: 'Sachaufgabe mit Geld',
-      text: 'Theo hat 21 € Taschengeld. Er kauft ein Schnitzmesser für 11 € und Schutzhandschuhe für 9 €. Wie viel Euro hat er übrig?',
+      text: 'Theo hat von seinen 21 € Taschengeld ein Schnitzmesser für 11 € und Schutzhandschuhe für 9 € gekauft. Wie viel Geld hat er übrig?',
       unit: '€',
       answer: 1,
       hint: 'Rechne erst zusammen, wie viel er ausgibt (11 € + 9 €), und ziehe das von 21 € ab.',
-      explain: '11 € + 9 € = 20 €. 21 € − 20 € = 1 €. Theo hat noch 1 € übrig.'
+      explain: 'L: 11 € + 9 € = 20 €; 21 € − 20 € = 1 €. A: Er hat 1 € übrig.'
     },
     {
       tag: 'Sachaufgabe mit Geld',
-      text: 'Ida möchte ein Skateboard für 34 € kaufen. Sie hat 15 € gespart und Opa gibt ihr 17 € dazu. Wie viel Euro fehlen ihr noch?',
+      text: 'Ida möchte sich von ihrem Taschengeld ein neues Skateboard für 34 € kaufen. Sie hat 15 € gespart. Ihr Opa gibt ihr noch 17 € dazu. Wie viel Euro fehlen ihr noch?',
       unit: '€',
       answer: 2,
       hint: 'Rechne erst aus, wie viel Geld Ida zusammen hat: 15 € + 17 €.',
-      explain: '15 € + 17 € = 32 €. Bis 34 € fehlen noch 2 € (das Geld reicht also knapp nicht).'
+      explain: 'L: 15 € + 17 € = 32 €; 34 € − 32 € = 2 €. A: Ihr fehlen noch 2 €.'
     },
     {
-      tag: 'Euro & Cent vergleichen',
-      text: 'Merle hat in ihrem Sparschwein 934 Cent. Ihr Bruder Fritz hat 8,66 Euro. Wie viel Cent hat Merle mehr als Fritz?',
+      tag: 'Sachaufgabe mit Geld',
+      text: 'Merle hat in ihrem Sparschwein 934 Cent. Ihr Bruder Fritz hat 8,66 Euro. Wie viel Cent hat Merle mehr gespart?',
       unit: 'Cent',
       answer: 68,
       hint: 'Wandle zuerst um: 8,66 Euro = 866 Cent. Rechne dann 934 Cent − 866 Cent.',
-      explain: '8,66 € = 866 Cent. 934 − 866 = 68 Cent. Merle hat 68 Cent mehr gespart.'
+      explain: 'L: 8,66 € = 866 Cent; 934 − 866 = 68 Cent. A: Merle hat 68 Cent mehr gespart.'
     },
     {
       tag: 'Sachaufgabe mit Tabelle',
-      text: 'Schau in die Tabelle der Wiesenschule: Wie viele Kinder sind insgesamt in den Klassen 3 und 4? (Achtung: 3a, 3b, 4a und 4b!)',
+      text: 'Wiesenschule: Wie viele Kinder sind insgesamt in den Klassen 3 und 4?',
       extraHtml: SCHOOL_TABLE_HTML,
       unit: 'Kinder',
       answer: 66,
       hint: 'Lies in der Zeile „insgesamt“ alle vier Spalten ab: 3a (19), 3b (17), 4a (15) und 4b (15).',
-      explain: '19 + 17 + 15 + 15 = 66 Kinder in den Klassen 3 und 4.'
+      explain: 'L: 19 + 17 + 15 + 15 = 66. A: Es sind 66 Kinder.'
     },
     {
       tag: 'Sachaufgabe mit Tabelle',
-      text: 'Schau in die Tabelle der Wiesenschule: Wie viele Jungen sind insgesamt in Klasse 3 (3a und 3b)?',
+      text: 'Wiesenschule: Wie viele Jungen sind insgesamt in Klasse 3?',
       extraHtml: SCHOOL_TABLE_HTML,
       unit: 'Jungen',
       answer: 19,
       hint: 'Lies in der Zeile „Jungen“ die Spalten 3a und 3b ab.',
-      explain: '13 + 6 = 19 Jungen in Klasse 3.'
+      explain: 'L: 13 + 6 = 19. A: Es sind 19 Jungen.'
     }
   ];
 
@@ -909,7 +891,7 @@
       return {
         topicId: 'sachaufgaben',
         tag: p.tag,
-        prompt: 'Lies die Sachaufgabe genau und berechne die Lösung.',
+        prompt: 'Löse die Sachaufgabe.',
         hint: p.hint,
         visualHtml: `<div class="story-card">${p.text}${p.extraHtml || ''}</div>`,
         type: 'single_number',
@@ -931,21 +913,21 @@
       const total =
         s.bills.reduce((a, b) => a + b, 0) + s.coins.reduce((a, b) => a + b, 0);
       const tray = `
-        <div class="money-tray">
+        <div class="money-tray" style="justify-content:center;margin-top:0;">
           ${s.bills.map((b) => `<span class="money-bill bill-${b}">${b} €</span>`).join('')}
           ${s.coins.map((c) => `<span class="money-coin">${c} €</span>`).join('')}
         </div>
       `;
       return {
         topicId: 'sachaufgaben',
-        tag: 'Geldbetrag bestimmen',
-        prompt: 'Wie viel Euro sind es insgesamt?',
-        hint: 'Zähle immer von den großen Scheinen zu den kleinen Münzen!',
-        visualHtml: `<div class="story-card">Zähle alle Scheine und Münzen zusammen:${tray}</div>`,
+        tag: 'Mit Geld rechnen',
+        prompt: 'Wie viel Geld ist es?',
+        hint: 'Zähle von den großen Scheinen zu den kleinen Münzen.',
+        visualHtml: `<div class="story-card">${tray}</div>`,
         type: 'single_number',
         unit: '€',
         expected: total,
-        explain: `Alle Scheine (${s.bills.join(' + ')}) und Münzen (${s.coins.length ? s.coins.join(' + ') : '0'}) ergeben zusammen ${total} €.`
+        explain: `Alle Scheine (${s.bills.join(' + ')}) und Münzen (${s.coins.length ? s.coins.join(' + ') : '0'}) ergeben ${total} €.`
       };
     }
 
@@ -958,24 +940,22 @@
       const diff = goal - start;
       return {
         topicId: 'sachaufgaben',
-        tag: 'Ergänzen mit Euro',
-        prompt: `Ergänze bis ${goal} €!`,
+        tag: 'Ergänzen',
+        prompt: 'Ergänze.',
         hint: goal === 1000
           ? `Ergänze erst zum nächsten Hunderter (${Math.ceil(start / 100) * 100} €) und dann weiter bis 1000 €.`
           : `Wie viele Zehner fehlen von ${start} € bis ${goal} €?`,
-        visualHtml: `
-          <div class="compare-stage">
-            <div class="compare-num num">${start} € + ? = ${goal} €</div>
-          </div>
-        `,
+        visualHtml: '',
         type: 'single_number',
-        unit: '€',
+        inlinePrefix: `${start} € +`,
+        inlineSuffix: `€ = ${goal} €`,
+        unit: '',
         expected: diff,
         explain: `${start} € + ${diff} € = ${goal} €.`
       };
     }
 
-    // Bonus: Dividieren mit Rest (AH S. 9)
+    // Dividieren mit Rest (AH S. 9)
     const divisors = [3, 4, 5, 6, 7, 8, 9];
     const div = pick(divisors);
     const q = randInt(2, 9);
@@ -984,16 +964,13 @@
     return {
       topicId: 'sachaufgaben',
       tag: 'Dividieren mit Rest',
-      prompt: `Rechne die Geteiltaufgabe mit Rest aus:`,
+      prompt: 'Rechne. Wo bleibt ein Rest?',
       hint: `Überlege mit der ${div}er-Reihe: Wie oft passt die ${div} ganz in die ${dividend}? Was bleibt als Rest übrig?`,
-      visualHtml: `
-        <div class="compare-stage">
-          <div class="compare-num num">${dividend} : ${div}</div>
-        </div>
-      `,
+      visualHtml: '',
       type: 'div_rest',
+      expr: `${dividend} : ${div}`,
       expected: { q, r },
-      explain: `${q} · ${div} = ${q * div}. Bis ${dividend} bleiben ${r} übrig → ${dividend} : ${div} = ${q} R ${r}.`
+      explain: `${q} · ${div} = ${q * div}. Rest ${r} → ${dividend} : ${div} = ${q} R ${r}.`
     };
   }
 
