@@ -92,20 +92,20 @@
   /* ---------- DOM-Referenzen ---------- */
 
   const el = {
+    siteHeader: document.getElementById('site-header'),
     viewHome: document.getElementById('view-home'),
     viewPractice: document.getElementById('view-practice'),
     viewSummary: document.getElementById('view-summary'),
     totalStars: document.getElementById('total-stars'),
     soundBtn: document.getElementById('sound-toggle'),
+    soundBtnFocus: document.getElementById('sound-toggle-focus'),
     homeBtn: document.getElementById('home-btn'),
     topicGrid: document.getElementById('topic-grid'),
     startExamBtn: document.getElementById('start-exam-btn'),
     startTrickyBtn: document.getElementById('start-tricky-btn'),
     backHomeBtn: document.getElementById('back-home-btn'),
-    practiceTopicPill: document.getElementById('practice-topic-pill'),
     stepIndicator: document.getElementById('step-indicator'),
     progressFill: document.getElementById('practice-progress-fill'),
-    questionTag: document.getElementById('question-tag'),
     questionPrompt: document.getElementById('question-prompt'),
     hintToggleBtn: document.getElementById('hint-toggle-btn'),
     hintBox: document.getElementById('hint-box'),
@@ -125,6 +125,7 @@
   /* ---------- Ansichts-Wechsel ---------- */
 
   function showView(name) {
+    el.siteHeader.classList.toggle('hidden', name === 'practice');
     el.viewHome.classList.toggle('hidden', name !== 'home');
     el.viewPractice.classList.toggle('hidden', name !== 'practice');
     el.viewSummary.classList.toggle('hidden', name !== 'summary');
@@ -141,21 +142,14 @@
     updateStarHeader();
     el.topicGrid.innerHTML = MatheData.TOPICS.map((t) => {
       const stats = state.progress.topics[t.id] || { solved: 0, correct: 0 };
-      const pct = Math.min(100, Math.round((stats.correct / 12) * 100));
+      const hasStars = stats.correct > 0;
       return `
         <button class="topic-card" type="button" data-topic="${t.id}" id="topic-card-${t.id}">
-          <div class="topic-card-top">
-            <div class="topic-badge" style="background:${t.badgeBg};color:${t.badgeColor};">${t.badge}</div>
-            <span class="topic-pages">${t.pages}</span>
+          <div class="topic-card-main">
+            <h3 class="topic-title">${t.shortTitle}</h3>
+            <p class="topic-desc">${t.desc}</p>
           </div>
-          <h3 class="topic-title">${t.title}</h3>
-          <p class="topic-desc">${t.desc}</p>
-          <div class="topic-footer">
-            <span class="topic-stars">★ ${stats.correct} gelöst</span>
-            <div class="topic-progress-bar" aria-hidden="true">
-              <div class="topic-progress-fill" style="width:${pct}%"></div>
-            </div>
-          </div>
+          <span class="topic-stat ${hasStars ? 'has-stars' : ''} num">★ ${stats.correct}</span>
         </button>
       `;
     }).join('');
@@ -167,20 +161,12 @@
 
   /* ---------- Session starten ---------- */
 
-  function getModeLabel(modeId) {
-    if (modeId === 'probearbeit') return 'Probearbeit (Alle 7 Themen)';
-    if (modeId === 'stolpersteine') return 'Stolperstein-Training';
-    const found = MatheData.TOPICS.find((t) => t.id === modeId);
-    return found ? found.shortTitle : 'Übung';
-  }
-
   function startSession(modeId) {
     state.mode = modeId;
     state.isExam = modeId === 'probearbeit';
     state.questions = MatheData.generateSession(modeId);
     state.index = 0;
     state.results = [];
-    el.practiceTopicPill.textContent = getModeLabel(modeId);
     showView('practice');
     renderQuestion();
   }
@@ -195,17 +181,16 @@
     state.orderedTiles = [];
 
     const total = state.questions.length;
-    el.stepIndicator.textContent = `Aufgabe ${state.index + 1} von ${total}`;
+    el.stepIndicator.textContent = `${state.index + 1} / ${total}`;
     el.progressFill.style.width = `${Math.round((state.index / total) * 100)}%`;
 
-    el.questionTag.textContent = q.tag;
     el.questionPrompt.textContent = q.prompt;
     el.questionVisual.innerHTML = q.visualHtml || '';
 
     // Merkhilfe zurücksetzen
     el.hintBox.classList.add('hidden');
-    el.hintBox.innerHTML = `<strong>Merkhilfe:</strong> ${q.hint}`;
-    el.hintToggleBtn.textContent = 'Merkhilfe anzeigen';
+    el.hintBox.innerHTML = `<strong>Hilfe:</strong> ${q.hint}`;
+    el.hintToggleBtn.textContent = '? Hilfe';
 
     // Feedback & Buttons zurücksetzen
     el.feedbackBanner.classList.add('hidden');
@@ -214,7 +199,7 @@
     el.checkBtn.disabled = false;
     el.nextBtn.classList.add('hidden');
     el.nextBtn.textContent =
-      state.index + 1 === total ? 'Auswertung ansehen →' : 'Nächste Aufgabe →';
+      state.index + 1 === total ? 'Auswertung →' : 'Weiter →';
 
     renderAnswerUI(q);
 
@@ -676,17 +661,24 @@
 
   el.hintToggleBtn.addEventListener('click', () => {
     const isHidden = el.hintBox.classList.toggle('hidden');
-    el.hintToggleBtn.textContent = isHidden ? 'Merkhilfe anzeigen' : 'Merkhilfe ausblenden';
+    el.hintToggleBtn.textContent = isHidden ? '? Hilfe' : 'Hilfe ausblenden';
   });
 
   el.checkBtn.addEventListener('click', checkAnswer);
   el.nextBtn.addEventListener('click', nextQuestion);
 
-  el.soundBtn.addEventListener('click', () => {
+  function toggleSound() {
     state.soundOn = !state.soundOn;
-    el.soundBtn.setAttribute('aria-pressed', String(state.soundOn));
-    el.soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
-  });
+    const icon = state.soundOn ? '🔊' : '🔇';
+    [el.soundBtn, el.soundBtnFocus].forEach((btn) => {
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(state.soundOn));
+      btn.textContent = icon;
+    });
+  }
+
+  el.soundBtn.addEventListener('click', toggleSound);
+  if (el.soundBtnFocus) el.soundBtnFocus.addEventListener('click', toggleSound);
 
   // Enter-Taste für schnelles Arbeiten am PC/Laptop
   document.addEventListener('keydown', (e) => {
