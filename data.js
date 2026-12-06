@@ -333,9 +333,9 @@
       : pick(['buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
 
     if (mode === 'buendeln') {
-      const h = randInt(1, 5);
-      const z = Math.random() < 0.3 ? 0 : randInt(1, 6);
-      const e = Math.random() < 0.25 ? 0 : randInt(1, 8);
+      const h = randInt(1, 6);
+      const z = Math.random() < 0.25 ? 0 : randInt(1, 8);
+      const e = Math.random() < 0.2 ? 0 : randInt(1, 9);
       const num = h * 100 + z * 10 + e;
       return {
         topicId: 'steckbriefe',
@@ -350,9 +350,9 @@
     }
 
     if (mode === 'geheimschrift') {
-      const h = randInt(1, 7);
-      const z = Math.random() < 0.3 ? 0 : randInt(1, 8);
-      const e = Math.random() < 0.25 ? 0 : randInt(1, 9);
+      const h = randInt(1, 9);
+      const z = Math.random() < 0.25 ? 0 : randInt(1, 9);
+      const e = Math.random() < 0.2 ? 0 : randInt(1, 9);
       const num = h * 100 + z * 10 + e;
       return {
         topicId: 'steckbriefe',
@@ -578,11 +578,10 @@
       };
     }
 
-    // Ordnen (prozedural generierte knifflige 5er-Gruppen)
+    // Ordnen (prozedural generierte knifflige 5er-Gruppen aus beliebigen 3 Ziffern)
     const desc = mode === 'ordnen_desc' ? true : Math.random() < 0.5;
-    const d1 = randInt(1, 3);
-    const d2 = randInt(4, 6);
-    const d3 = randInt(7, 9);
+    const digitsPool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+    const [d1, d2, d3] = digitsPool;
     const pool = [
       d1 * 100 + d2 * 10 + d3,
       d1 * 100 + d3 * 10 + d2,
@@ -621,8 +620,18 @@
     const mode = forceTricky ? 'vn_tricky' : pick(['vn', 'vn_tricky', 'nz', 'nh']);
 
     if (mode === 'vn' || mode === 'vn_tricky') {
-      const trickyNums = [899, 509, 400, 700, 201, 799, 600, 300, 900, 599, 710, 940];
-      const z = mode === 'vn_tricky' ? pick(trickyNums) : randInt(112, 988);
+      let z;
+      if (mode === 'vn_tricky') {
+        const kind = pick(['h_exact', 'h_minus1', 'h_plus1', 'z_exact', 'z_minus1', 'z_plus1']);
+        if (kind === 'h_exact') z = randInt(2, 9) * 100;
+        else if (kind === 'h_minus1') z = randInt(2, 9) * 100 - 1;
+        else if (kind === 'h_plus1') z = randInt(1, 9) * 100 + 1;
+        else if (kind === 'z_exact') z = randInt(11, 98) * 10;
+        else if (kind === 'z_minus1') z = randInt(11, 99) * 10 - 1;
+        else z = randInt(11, 98) * 10 + 1;
+      } else {
+        z = randInt(102, 998);
+      }
       return {
         topicId: 'nachbarzahlen',
         tag: 'Vorgänger und Nachfolger',
@@ -641,7 +650,7 @@
     }
 
     if (mode === 'nz') {
-      const tens = randInt(12, 97) * 10;
+      const tens = randInt(11, 98) * 10;
       const e = pick([1, 2, 3, 4, 6, 7, 8, 9]);
       const z = tens + e;
       const left = tens;
@@ -667,8 +676,8 @@
 
     // Nachbarhunderter (NH)
     const hundreds = randInt(1, 8) * 100;
-    let offset = randInt(3, 97);
-    if (offset === 50) offset = 42;
+    let offset = randInt(1, 99);
+    if (offset === 50) offset = pick([42, 48, 52, 58]);
     const z = hundreds + offset;
     const left = hundreds;
     const right = hundreds + 100;
@@ -701,8 +710,9 @@
       : pick(['zehner', 'zehner_tricky', 'hunderter', 'rueckwaerts']);
 
     if (mode === 'zehner' || mode === 'zehner_tricky') {
-      const tricky = [189, 436, 447, 598, 295, 625, 396, 704, 165, 895, 345];
-      const num = mode === 'zehner_tricky' ? pick(tricky) : randInt(111, 989);
+      const num = mode === 'zehner_tricky'
+        ? randInt(11, 98) * 10 + pick([4, 5, 8, 9])
+        : randInt(101, 994);
       const rounded = Math.round(num / 10) * 10;
       const e = num % 10;
       return {
@@ -720,8 +730,9 @@
     }
 
     if (mode === 'hunderter' || mode === 'hunderter_tricky') {
-      const tricky = [248, 250, 397, 453, 675, 750, 849, 952, 165, 529, 982];
-      const num = mode === 'hunderter_tricky' ? pick(tricky) : randInt(105, 949);
+      const num = mode === 'hunderter_tricky'
+        ? randInt(1, 8) * 100 + pick([45, 48, 49, 50, 51, 52, 55, 95, 97, 99])
+        : randInt(101, 949);
       const rounded = Math.round(num / 100) * 100;
       const z = Math.floor((num % 100) / 10);
       return {
@@ -741,8 +752,14 @@
     // Rückwärts-Runden (AH S. 18 #4 — auf Zehner oder Hunderter)
     if (Math.random() < 0.45) {
       const targetH = randInt(2, 9) * 100;
-      const correctVal = targetH + pick([-50, -35, -12, 18, 49]);
-      const distractors = [targetH - 55, targetH + 50, targetH + 82];
+      let offset = randInt(-50, 49);
+      if (offset === 0) offset = 15;
+      const correctVal = targetH + offset;
+      const distractors = [
+        targetH - randInt(51, 85),
+        targetH + randInt(50, 65),
+        targetH + randInt(68, 95)
+      ];
       const options = shuffle([correctVal, ...distractors]);
       return {
         topicId: 'runden',
@@ -757,12 +774,12 @@
       };
     }
 
-    const targetTen = randInt(22, 88) * 10;
-    const correctVal = targetTen + pick([-5, -3, -1, 2, 4]);
+    const targetTen = randInt(12, 97) * 10;
+    const correctVal = targetTen + pick([-5, -4, -3, -2, -1, 1, 2, 3, 4]);
     const distractors = [
-      targetTen - 6,
-      targetTen + 5,
-      targetTen + 12
+      targetTen - randInt(6, 9),
+      targetTen + randInt(5, 8),
+      targetTen + randInt(10, 15)
     ];
     const options = shuffle([correctVal, ...distractors]);
     return {
@@ -788,8 +805,16 @@
       : pick(['qs_normal', 'qs_null', 'rechnen_qs', 'finde_zahl']);
 
     if (mode === 'qs_null' || mode === 'qs_normal') {
-      const tricky = [102, 407, 205, 850, 1000, 98, 67, 309, 504, 700];
-      const num = mode === 'qs_null' ? pick(tricky) : randInt(115, 989);
+      let num;
+      if (mode === 'qs_null') {
+        const zeroKind = pick(['z_zero', 'e_zero', 'two_digit', 'hundred']);
+        if (zeroKind === 'z_zero') num = randInt(1, 9) * 100 + randInt(1, 9);
+        else if (zeroKind === 'e_zero') num = randInt(1, 9) * 100 + randInt(1, 9) * 10;
+        else if (zeroKind === 'two_digit') num = randInt(19, 99);
+        else num = pick([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+      } else {
+        num = randInt(111, 999);
+      }
       const digits = String(num).split('');
       const qs = quersumme(num);
       return {
@@ -846,7 +871,7 @@
     }
 
     // Passende Zahl zur Quersumme finden
-    const targetQs = pick([6, 8, 9, 10, 12, 13, 14, 15, 17]);
+    const targetQs = randInt(4, 24);
     return {
       topicId: 'quersumme',
       tag: 'Passende Zahl finden',
@@ -945,7 +970,10 @@
   ];
 
   function genZahlenraetsel() {
-    const mode = pick(['curated', 'mitte', 'bereich_einer', 'gleich_ze', 'tafel', 'hze_kette']);
+    const mode = pick([
+      'curated', 'mitte', 'bereich_einer', 'gleich_ze', 'tafel',
+      'hze_kette', 'doppelt_haelfte', 'bereich_null', 'quersumme_raetsel'
+    ]);
 
     if (mode === 'curated') {
       const r = pick(RIDDLES);
@@ -1100,8 +1128,103 @@
       };
     }
 
-    // H/Z/E-Kettenrätsel
-    const step = pick([1, 2]);
+    if (mode === 'doppelt_haelfte') {
+      if (Math.random() < 0.5) {
+        const halfBase = pick([200, 400, 600, 800, 1000]);
+        const delta = pick([5, 10, 15, 20, 25, 30, 40, 50]);
+        const plus = Math.random() < 0.5;
+        const half = halfBase / 2;
+        const ans = plus ? half + delta : half - delta;
+        return {
+          topicId: 'zahlenraetsel',
+          tag: 'Zahlenrätsel',
+          prompt: 'Löse das Zahlenrätsel.',
+          hint: `Die Hälfte von ${halfBase} ist ${half}. Rechne danach ${plus ? '+' : '−'} ${delta}.`,
+          visualHtml: `<div class="story-card">Die gesuchte Zahl ist um ${delta} ${plus ? 'größer' : 'kleiner'} als die Hälfte von ${halfBase}.</div>`,
+          type: 'single_number',
+          unit: '',
+          expected: ans,
+          explain: `Die Hälfte von ${halfBase} ist ${half}. ${half} ${plus ? '+' : '−'} ${delta} = ${ans}.`
+        };
+      }
+      const hBase = randInt(1, 4);
+      const h = hBase * 2;
+      const zBase = pick([2, 4, 6, 8]);
+      const z = zBase / 2;
+      const eDiff = randInt(1, 9 - z);
+      const e = z + eDiff;
+      const ans = h * 100 + z * 10 + e;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Rechne Stelle für Stelle: H = ${hBase} · 2, Z = ${zBase} : 2, E = Z + ${eDiff}.`,
+        visualHtml: `<div class="story-card">Bei meiner Zahl ist der Hunderter das Doppelte von ${hBase}, der Zehner die Hälfte von ${zBase} und der Einer ist um ${eDiff} größer als der Zehner.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `H = ${h}, Z = ${z}, E = ${z} + ${eDiff} = ${e} → ${ans}.`
+      };
+    }
+
+    if (mode === 'bereich_null') {
+      const z = randInt(11, 98) * 10;
+      const low = z - randInt(1, 8);
+      const high = z + randInt(1, 8);
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Welche Zehnerzahl (hinten eine 0) liegt zwischen ${low} und ${high}?`,
+        visualHtml: `<div class="story-card">Die gesuchte Zahl liegt zwischen ${low} und ${high} und hat 0 Einer.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: z,
+        explain: `Zwischen ${low} und ${high} liegt genau die Zehnerzahl ${z} (mit 0 Einern).`
+      };
+    }
+
+    if (mode === 'quersumme_raetsel') {
+      const h = randInt(1, 9);
+      const z = randInt(0, 9);
+      const e = randInt(1, 9);
+      const ans = h * 100 + z * 10 + e;
+      const low = h * 100 + z * 10;
+      const high = low + 10;
+      const qs = h + z + e;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Hunderter (${h}) und Zehner (${z}) kennst du schon: ${h} + ${z} = ${h + z}. Wie groß muss der Einer sein, damit die Quersumme ${qs} ergibt?`,
+        visualHtml: `<div class="story-card">Meine Zahl liegt zwischen ${low} und ${high} und hat die Quersumme ${qs}.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `H = ${h}, Z = ${z} → ${h} + ${z} + ${e} = ${qs} → ${ans}.`
+      };
+    }
+
+    // H/Z/E-Kettenrätsel (aufsteigend oder absteigend)
+    const step = pick([1, 2, 3]);
+    const ascending = Math.random() < 0.5;
+    if (ascending) {
+      const h = randInt(1, 9 - 2 * step);
+      const z = h + step;
+      const e = z + step;
+      const ans = h * 100 + z * 10 + e;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Starte vorne beim Hunderter (${h}): Zehner = ${h} + ${step}, Einer = Zehner + ${step}.`,
+        visualHtml: `<div class="story-card">Bei meiner Zahl ist der Zehner um ${step} größer als der Hunderter und der Einer um ${step} größer als der Zehner. Der Hunderter ist ${h}.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `H = ${h}, Z = ${z}, E = ${e} → ${ans}.`
+      };
+    }
     const e = randInt(1, 9 - 2 * step);
     const z = e + step;
     const h = z + step;
@@ -1228,21 +1351,23 @@
     }
 
     if (mode === 'story_gen') {
-      const names = ['Mia', 'Ben', 'Lina', 'Noah', 'Emma', 'Paul', 'Hannah', 'Jonas'];
+      const names = ['Mia', 'Ben', 'Lina', 'Noah', 'Emma', 'Paul', 'Hannah', 'Jonas', 'Clara', 'Leo'];
       const items = [
         ['ein Fahrrad', 280, 420],
         ['einen Roller', 120, 210],
         ['eine Gitarre', 160, 260],
         ['ein Skateboard', 45, 95],
-        ['einen Schulranzen', 110, 190]
+        ['einen Schulranzen', 110, 190],
+        ['einen Fußball', 30, 70],
+        ['Inlineskates', 70, 140]
       ];
-      const kind = pick(['sparen', 'rueckgeld', 'einkauf']);
+      const kind = pick(['sparen', 'rueckgeld', 'einkauf', 'cent_euro', 'haelfte_sparen', 'tabelle_gen']);
       const name = pick(names);
 
       if (kind === 'sparen') {
         const [item, minP, maxP] = pick(items);
-        const price = randInt(Math.floor(minP / 10), Math.floor(maxP / 10)) * 10;
-        const saved = randInt(Math.floor(price / 20), Math.floor((price - 30) / 10)) * 10;
+        const price = randInt(Math.floor(minP / 5), Math.floor(maxP / 5)) * 5;
+        const saved = randInt(Math.floor(price / 10), Math.floor((price - 15) / 5)) * 5;
         const diff = price - saved;
         return {
           topicId: 'sachaufgaben',
@@ -1258,15 +1383,16 @@
       }
 
       if (kind === 'rueckgeld') {
+        const families = ['Familie Becker', 'Familie Klein', 'Familie Weber', 'Familie Meyer', 'Familie Schulz'];
         const paid = pick([100, 200, 300, 400, 500]);
-        const cost = paid - randInt(3, 18) * 5;
+        const cost = paid - randInt(3, 19) * 5;
         const change = paid - cost;
         return {
           topicId: 'sachaufgaben',
           tag: 'Sachaufgabe mit Geld',
           prompt: 'Löse die Sachaufgabe.',
           hint: `Rechne von ${cost} € bis ${paid} €.`,
-          visualHtml: `<div class="story-card">Familie Becker kauft ein Geschenk für ${cost} € und bezahlt mit ${paid} €. Wie viel Euro gibt es zurück?</div>`,
+          visualHtml: `<div class="story-card">${pick(families)} kauft ein Geschenk für ${cost} € und bezahlt mit ${paid} €. Wie viel Euro gibt es zurück?</div>`,
           type: 'single_number',
           unit: '€',
           expected: change,
@@ -1274,7 +1400,75 @@
         };
       }
 
-      const budget = randInt(30, 80);
+      if (kind === 'cent_euro') {
+        const euroWhole = randInt(3, 8);
+        const euroCents = randInt(10, 89);
+        const lowerCents = euroWhole * 100 + euroCents;
+        const diff = randInt(12, 95);
+        const higherCents = lowerCents + diff;
+        const euroStr = `${euroWhole},${String(euroCents).padStart(2, '0')}`;
+        return {
+          topicId: 'sachaufgaben',
+          tag: 'Sachaufgabe mit Geld',
+          prompt: 'Löse die Sachaufgabe.',
+          hint: `Wandle zuerst um: ${euroStr} Euro = ${lowerCents} Cent. Rechne dann ${higherCents} Cent − ${lowerCents} Cent.`,
+          visualHtml: `<div class="story-card">${name} hat ${higherCents} Cent im Sparschwein. Im Geldbeutel liegen ${euroStr} Euro. Wie viel Cent sind im Sparschwein mehr?</div>`,
+          type: 'single_number',
+          unit: 'Cent',
+          expected: diff,
+          explain: `L: ${euroStr} € = ${lowerCents} Cent; ${higherCents} − ${lowerCents} = ${diff} Cent. A: Es sind ${diff} Cent mehr.`
+        };
+      }
+
+      if (kind === 'haelfte_sparen') {
+        const price = pick([80, 100, 120, 140, 160, 180, 200, 220, 240]);
+        const half = price / 2;
+        const gift = randInt(2, Math.floor((half - 10) / 5)) * 5;
+        const missing = price - (half + gift);
+        return {
+          topicId: 'sachaufgaben',
+          tag: 'Sachaufgabe mit Geld',
+          prompt: 'Löse die Sachaufgabe.',
+          hint: `Die Hälfte von ${price} € ist ${half} €. Plus ${gift} € von Oma = ${half + gift} €. Wie viel fehlt bis ${price} €?`,
+          visualHtml: `<div class="story-card">${name} wünscht sich ein neues Geschenk für ${price} €. Die Hälfte ist schon gespart und von Oma gibt es noch ${gift} € dazu. Wie viel Euro fehlen noch?</div>`,
+          type: 'single_number',
+          unit: '€',
+          expected: missing,
+          explain: `L: ${half} € + ${gift} € = ${half + gift} €; ${price} € − ${half + gift} € = ${missing} €. A: Es fehlen noch ${missing} €.`
+        };
+      }
+
+      if (kind === 'tabelle_gen') {
+        const classes = ['1a', '1b', '2a', '2b', '3a', '3b', '4a', '4b'];
+        const girls = [9, 12, 10, 8, 6, 11, 7, 4];
+        const boys = [9, 6, 11, 12, 13, 6, 8, 11];
+        const totals = [18, 18, 21, 20, 19, 17, 15, 15];
+        const rowKind = pick([
+          { label: 'Mädchen', unit: 'Mädchen', arr: girls },
+          { label: 'Jungen', unit: 'Jungen', arr: boys },
+          { label: 'insgesamt', unit: 'Kinder', arr: totals }
+        ]);
+        const idxs = shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 2).sort((a, b) => a - b);
+        const c1 = classes[idxs[0]];
+        const c2 = classes[idxs[1]];
+        const v1 = rowKind.arr[idxs[0]];
+        const v2 = rowKind.arr[idxs[1]];
+        const sum = v1 + v2;
+        const noun = rowKind.label === 'insgesamt' ? 'Kinder' : rowKind.label;
+        return {
+          topicId: 'sachaufgaben',
+          tag: 'Sachaufgabe mit Tabelle',
+          prompt: 'Löse die Sachaufgabe.',
+          hint: `Lies in der Zeile „${rowKind.label}“ die Spalten ${c1} (${v1}) und ${c2} (${v2}) ab und zähle sie zusammen.`,
+          visualHtml: `<div class="story-card">Wiesenschule: Wie viele ${noun} sind zusammen in den Klassen ${c1} und ${c2}?${SCHOOL_TABLE_HTML}</div>`,
+          type: 'single_number',
+          unit: rowKind.unit,
+          expected: sum,
+          explain: `L: ${v1} + ${v2} = ${sum}. A: Es sind ${sum} ${rowKind.unit}.`
+        };
+      }
+
+      const budget = randInt(30, 90);
       const a = randInt(8, Math.floor(budget / 2) - 2);
       const b = randInt(5, Math.floor(budget / 2) - 2);
       const rest = budget - (a + b);
@@ -1335,14 +1529,15 @@
 
     if (mode === 'ergaenzen') {
       const toThousand = Math.random() < 0.45;
+      const step5 = Math.random() < 0.4;
       let start, goal;
       if (toThousand) {
         goal = 1000;
-        start = randInt(11, 95) * 10;
+        start = step5 ? randInt(21, 195) * 5 : randInt(11, 95) * 10;
       } else {
         const h = randInt(2, 9);
         goal = h * 100;
-        start = (h - 1) * 100 + randInt(1, 9) * 10;
+        start = (h - 1) * 100 + (step5 ? randInt(1, 19) * 5 : randInt(1, 9) * 10);
       }
       const diff = goal - start;
       return {
@@ -1351,7 +1546,7 @@
         prompt: 'Ergänze.',
         hint: goal === 1000
           ? `Ergänze erst zum nächsten Hunderter (${Math.ceil(start / 100) * 100} €) und dann weiter bis 1000 €.`
-          : `Wie viele Zehner fehlen von ${start} € bis ${goal} €?`,
+          : `Ergänze Schritt für Schritt von ${start} € bis ${goal} €.`,
         visualHtml: '',
         type: 'single_number',
         inlinePrefix: `${start} € +`,
@@ -1760,8 +1955,8 @@
 
   function pickUniqueQuestion(topicId, forceTricky, blocked) {
     let candidate = null;
-    for (let i = 0; i < 60; i++) {
-      candidate = generateQuestion(topicId, i < 20 ? forceTricky : false);
+    for (let i = 0; i < 120; i++) {
+      candidate = generateQuestion(topicId, i < 30 ? forceTricky : false);
       const sig = questionSignature(candidate);
       if (!blocked.has(sig)) {
         blocked.add(sig);
