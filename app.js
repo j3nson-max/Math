@@ -42,11 +42,12 @@
         if (!Array.isArray(parsed.reviewQueue)) parsed.reviewQueue = [];
         if (!Array.isArray(parsed.smileys)) parsed.smileys = [];
         if (!parsed.cycleTopics || typeof parsed.cycleTopics !== 'object') parsed.cycleTopics = {};
+        if (typeof parsed.cycleExam !== 'number' || Number.isNaN(parsed.cycleExam)) parsed.cycleExam = 0;
         if (!parsed.topics || typeof parsed.topics !== 'object') parsed.topics = {};
         return parsed;
       }
     } catch (_) {}
-    return { smileys: [], cycleTopics: {}, topics: {}, reviewQueue: [] };
+    return { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, reviewQueue: [] };
   }
 
   function saveProgress() {
@@ -57,7 +58,9 @@
 
   function getCycleTotal() {
     const ct = state.progress.cycleTopics || {};
-    return Object.values(ct).reduce((sum, v) => sum + Math.min(MAX_PER_TOPIC, Number(v) || 0), 0);
+    const topicSum = Object.values(ct).reduce((sum, v) => sum + Math.min(MAX_PER_TOPIC, Number(v) || 0), 0);
+    const examSum = Number(state.progress.cycleExam) || 0;
+    return topicSum + examSum;
   }
 
   function playSmileyFanfare() {
@@ -109,18 +112,28 @@
     if (isCorrect) {
       state.progress.topics[topicId].correct += 1;
 
-      const cur = Math.min(MAX_PER_TOPIC, state.progress.cycleTopics[topicId] || 0);
-      if (cur < MAX_PER_TOPIC) {
-        state.progress.cycleTopics[topicId] = cur + 1;
-        if (getCycleTotal() >= SMILEY_GOAL) {
-          const nextEmoji = SMILEY_POOL[state.progress.smileys.length % SMILEY_POOL.length];
-          state.progress.smileys.push(nextEmoji);
-          state.progress.cycleTopics = {};
-          saveProgress();
-          updateSmileyHeader();
-          showSmileyReward(nextEmoji, state.progress.smileys.length);
-          return;
+      let counted = false;
+      if (state.isExam) {
+        // Jede richtige Antwort in der Probearbeit zählt immer zum Smiley (ohne 5er-Limit pro Thema)
+        state.progress.cycleExam = (Number(state.progress.cycleExam) || 0) + 1;
+        counted = true;
+      } else {
+        const cur = Math.min(MAX_PER_TOPIC, state.progress.cycleTopics[topicId] || 0);
+        if (cur < MAX_PER_TOPIC) {
+          state.progress.cycleTopics[topicId] = cur + 1;
+          counted = true;
         }
+      }
+
+      if (counted && getCycleTotal() >= SMILEY_GOAL) {
+        const nextEmoji = SMILEY_POOL[state.progress.smileys.length % SMILEY_POOL.length];
+        state.progress.smileys.push(nextEmoji);
+        state.progress.cycleTopics = {};
+        state.progress.cycleExam = 0;
+        saveProgress();
+        updateSmileyHeader();
+        showSmileyReward(nextEmoji, state.progress.smileys.length);
+        return;
       }
     }
     saveProgress();
@@ -265,7 +278,7 @@
       const list = state.progress.smileys || [];
       if (list.length === 0) {
         el.smileyShelf.innerHTML =
-          '<span class="smiley-shelf-hint">Sammle 20 richtige Antworten (max. 5 pro Thema) für deinen 1. Smiley!</span>';
+          '<span class="smiley-shelf-hint">Sammle 20 richtige Antworten (max. 5 pro Thema · Probearbeit zählt immer!) für deinen 1. Smiley!</span>';
       } else {
         el.smileyShelf.innerHTML = list
           .map((emoji) => `<span class="smiley-chip" aria-label="Gesammelter Smiley">${emoji}</span>`)
@@ -1051,7 +1064,7 @@
 
   function resetAllProgress() {
     sessionSolved.clear();
-    state.progress = { smileys: [], cycleTopics: {}, topics: {}, reviewQueue: [] };
+    state.progress = { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, reviewQueue: [] };
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
