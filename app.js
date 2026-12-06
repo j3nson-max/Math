@@ -152,16 +152,19 @@
     summaryMsg: document.getElementById('summary-msg'),
     reviewList: document.getElementById('review-list'),
     retryBtn: document.getElementById('retry-btn'),
-    summaryHomeBtn: document.getElementById('summary-home-btn')
+    summaryHomeBtn: document.getElementById('summary-home-btn'),
+    viewLive: document.getElementById('view-live')
   };
 
   /* ---------- Ansichts-Wechsel ---------- */
 
   function showView(name) {
-    el.siteHeader.classList.toggle('hidden', name === 'practice');
+    el.siteHeader.classList.toggle('hidden', name === 'practice' || name === 'live');
     el.viewHome.classList.toggle('hidden', name !== 'home');
     el.viewPractice.classList.toggle('hidden', name !== 'practice');
     el.viewSummary.classList.toggle('hidden', name !== 'summary');
+    if (el.viewLive) el.viewLive.classList.toggle('hidden', name !== 'live');
+    if (name === 'home') broadcastLiveHome();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -254,6 +257,7 @@
       state.index + 1 === total ? 'Auswertung →' : 'Weiter →';
 
     renderAnswerUI(q);
+    broadcastLiveQuestion('open', '');
 
     // Erstes Eingabefeld fokussieren (auf Desktop)
     const firstInput = el.answerArea.querySelector('input');
@@ -663,6 +667,7 @@
       el.feedbackBanner.className = 'feedback-banner retry';
       el.feedbackBanner.innerHTML = `<strong>Probiere es noch einmal!</strong> ${hintMsg}`;
       el.checkBtn.textContent = 'Nochmal prüfen';
+      broadcastLiveQuestion('retry', userSummary);
 
       // Erstes falsches Feld direkt fokussieren
       const firstWrong = fieldChecks.find((f) => !f.ok);
@@ -711,6 +716,8 @@
     } else if (state.attempts === 1) {
       removeFromReviewQueue(q);
     }
+
+    broadcastLiveQuestion(isCorrect ? 'ok' : 'fail', userSummary);
 
     el.feedbackBanner.className = `feedback-banner ${isCorrect ? 'success' : 'error'}`;
     if (isCorrect) {
@@ -883,7 +890,8 @@
   const CAR_MODE_KEY = 'mathe_trainer_car_mode';
   const carBtns = [
     document.getElementById('car-mode-toggle'),
-    document.getElementById('car-mode-toggle-focus')
+    document.getElementById('car-mode-toggle-focus'),
+    document.getElementById('car-mode-toggle-live')
   ].filter(Boolean);
 
   function applyCarMode(enabled) {
@@ -911,6 +919,275 @@
     });
   });
 
+  /* ---------- Live-Mitlesen (Tablet ↔ Tesla-Browser via MQTT/WSS) ---------- */
+  const LIVE_CODE_KEY = 'mathe_trainer_live_code';
+  const LIVE_ACTIVE_KEY = 'mathe_trainer_live_active';
+  let liveHost = null;
+  let liveViewer = null;
+
+  const syncEl = {
+    hostOff: document.getElementById('sync-host-off'),
+    hostOn: document.getElementById('sync-host-on'),
+    startHostBtn: document.getElementById('sync-start-host-btn'),
+    stopHostBtn: document.getElementById('sync-stop-host-btn'),
+    copyUrlBtn: document.getElementById('sync-copy-url-btn'),
+    codeDisplay: document.getElementById('sync-code-display'),
+    hostStatus: document.getElementById('sync-host-status'),
+    urlDisplay: document.getElementById('sync-url-display'),
+    joinInput: document.getElementById('sync-join-input'),
+    joinBtn: document.getElementById('sync-join-btn'),
+    exitBtn: document.getElementById('live-exit-btn'),
+    dot: document.getElementById('live-dot'),
+    statusText: document.getElementById('live-status-text'),
+    step: document.getElementById('live-step'),
+    prompt: document.getElementById('live-prompt'),
+    visual: document.getElementById('live-visual'),
+    math: document.getElementById('live-math'),
+    childStatus: document.getElementById('live-child-status'),
+    solutionBox: document.getElementById('live-solution-box'),
+    solutionBtn: document.getElementById('live-solution-btn'),
+    topicLabel: document.getElementById('live-topic-label'),
+    ref: document.getElementById('live-ref')
+  };
+
+  function getLiveUrl(code) {
+    const base = window.location.origin + window.location.pathname;
+    return `${base}?live=${code}`;
+  }
+
+  function buildLiveMathHtml(q) {
+    if (q.type === 'single_number' && (q.inlinePrefix || q.inlineSuffix)) {
+      return `<div class="inline-math-row num">${q.inlinePrefix || ''} <span class="book-chip">?</span> ${q.inlineSuffix || ''}</div>`;
+    }
+    if (q.type === 'zerlegung') {
+      return `<div class="inline-math-row num">${q.num} = ___ + ___ + ___</div>`;
+    }
+    if (q.type === 'compare') {
+      return `<div class="compare-stage"><div class="compare-num num">${q.left}</div><div class="compare-slot">?</div><div class="compare-num num">${q.right}</div></div>`;
+    }
+    if (q.type === 'multiple_choice') {
+      return `<div class="choice-grid">${q.options.map((o) => `<span class="choice-btn num" style="cursor:default;">${o}</span>`).join('')}</div>`;
+    }
+    if (q.type === 'order') {
+      const dir = q.direction === 'desc' ? '↓ Größte zuerst' : '↑ Kleinste zuerst';
+      return `<div style="margin-bottom:0.7rem;"><span class="order-direction-banner ${q.direction}">${dir}</span></div><div class="choice-grid">${q.tiles.map((t) => `<span class="order-tile num" style="cursor:default;">${t}</span>`).join('')}</div>`;
+    }
+    if (q.type === 'neighbors') {
+      return `<div class="book-table"><div class="book-table-head">${q.leftLabel}</div><div class="book-table-head">${q.centerLabel || 'Z'}</div><div class="book-table-head">${q.rightLabel}</div><div class="book-table-cell"><span class="book-table-center">?</span></div><div class="book-table-cell"><span class="book-table-center num">${q.center}</span></div><div class="book-table-cell"><span class="book-table-center">?</span></div></div>`;
+    }
+    if (q.type === 'calc_and_qs') {
+      return `<div class="inline-math-row num">${q.expr} = ? &nbsp;·&nbsp; Qs: ?</div>`;
+    }
+    if (q.type === 'div_rest') {
+      return `<div class="inline-math-row num">${q.expr} = ? R ?</div>`;
+    }
+    return '';
+  }
+
+  function broadcastLiveHome() {
+    if (!liveHost) return;
+    liveHost.publish({ kind: 'home', ts: Date.now() });
+  }
+
+  function broadcastLiveQuestion(status, userSummary) {
+    if (!liveHost || !state.questions || !state.questions[state.index]) return;
+    const q = state.questions[state.index];
+    const topicObj = MatheData.TOPICS.find((t) => t.id === q.topicId);
+    liveHost.publish({
+      kind: 'question',
+      ts: Date.now(),
+      step: `${state.index + 1} / ${state.questions.length}`,
+      topicLabel: topicObj ? topicObj.shortTitle : q.tag,
+      prompt: q.prompt,
+      visualHtml: q.visualHtml || '',
+      mathHtml: buildLiveMathHtml(q),
+      ref: q.ref || '',
+      explain: q.explain || '',
+      status,
+      userSummary: userSummary || ''
+    });
+  }
+
+  function startLiveHost(existingCode) {
+    if (!window.MatheSync) return;
+    stopLiveHost(false);
+    let code = MatheSync.normalizeCode(existingCode);
+    if (!code) {
+      try { code = MatheSync.normalizeCode(localStorage.getItem(LIVE_CODE_KEY)); } catch (_) {}
+    }
+    if (!code) code = MatheSync.generateCode();
+
+    try {
+      localStorage.setItem(LIVE_CODE_KEY, code);
+      localStorage.setItem(LIVE_ACTIVE_KEY, '1');
+    } catch (_) {}
+
+    if (syncEl.hostOff) syncEl.hostOff.classList.add('hidden');
+    if (syncEl.hostOn) syncEl.hostOn.classList.remove('hidden');
+    if (syncEl.codeDisplay) syncEl.codeDisplay.textContent = MatheSync.formatCode(code);
+    if (syncEl.urlDisplay) syncEl.urlDisplay.textContent = getLiveUrl(code);
+
+    liveHost = MatheSync.createLiveClient({
+      role: 'host',
+      code,
+      onStatus: (st) => {
+        if (!syncEl.hostStatus) return;
+        const map = { connecting: 'Verbinde …', connected: 'Live verbunden', reconnecting: 'Verbinde neu …', offline: 'Aus' };
+        syncEl.hostStatus.textContent = map[st] || st;
+        syncEl.hostStatus.classList.toggle('ok', st === 'connected');
+      }
+    });
+
+    if (!el.viewPractice.classList.contains('hidden')) {
+      broadcastLiveQuestion(state.checked ? 'ok' : 'open', '');
+    } else {
+      broadcastLiveHome();
+    }
+  }
+
+  function stopLiveHost(clearFlag) {
+    if (liveHost) {
+      liveHost.stop();
+      liveHost = null;
+    }
+    if (clearFlag !== false) {
+      try { localStorage.removeItem(LIVE_ACTIVE_KEY); } catch (_) {}
+    }
+    if (syncEl.hostOff) syncEl.hostOff.classList.remove('hidden');
+    if (syncEl.hostOn) syncEl.hostOn.classList.add('hidden');
+  }
+
+  function renderLivePayload(data) {
+    if (!data || !syncEl.prompt) return;
+    if (syncEl.solutionBox) syncEl.solutionBox.classList.add('hidden');
+    if (syncEl.solutionBtn) syncEl.solutionBtn.textContent = 'Musterlösung anzeigen';
+
+    if (data.kind === 'home') {
+      syncEl.step.textContent = '';
+      syncEl.topicLabel.textContent = '';
+      syncEl.prompt.textContent = 'Kind ist auf der Startseite und wählt ein Thema …';
+      syncEl.visual.innerHTML = '';
+      syncEl.math.innerHTML = '';
+      syncEl.ref.textContent = '';
+      syncEl.childStatus.classList.add('hidden');
+      syncEl.solutionBtn.classList.add('hidden');
+      return;
+    }
+
+    if (data.kind === 'question') {
+      syncEl.step.textContent = data.step || '';
+      syncEl.topicLabel.textContent = data.topicLabel || '';
+      syncEl.prompt.textContent = data.prompt || '';
+      syncEl.visual.innerHTML = data.visualHtml || '';
+      syncEl.math.innerHTML = data.mathHtml || '';
+      syncEl.ref.textContent = data.ref || '';
+
+      if (data.explain) {
+        syncEl.solutionBox.innerHTML = `<strong>Musterlösung:</strong> ${data.explain}`;
+        syncEl.solutionBtn.classList.remove('hidden');
+      } else {
+        syncEl.solutionBtn.classList.add('hidden');
+      }
+
+      syncEl.childStatus.classList.remove('hidden', 'ok', 'retry', 'fail');
+      if (data.status === 'open') {
+        syncEl.childStatus.textContent = 'Kind bearbeitet diese Aufgabe …';
+      } else if (data.status === 'retry') {
+        syncEl.childStatus.classList.add('retry');
+        syncEl.childStatus.textContent = `1. Versuch: ${data.userSummary} — probiert es noch einmal`;
+      } else if (data.status === 'ok') {
+        syncEl.childStatus.classList.add('ok');
+        syncEl.childStatus.textContent = `★ Richtig gelöst: ${data.userSummary}`;
+      } else if (data.status === 'fail') {
+        syncEl.childStatus.classList.add('fail');
+        syncEl.childStatus.textContent = `Antwort: ${data.userSummary} — Lösung wurde angezeigt`;
+      }
+    }
+  }
+
+  function startLiveViewer(rawCode) {
+    if (!window.MatheSync) return;
+    const code = MatheSync.normalizeCode(rawCode);
+    if (!code) return;
+    if (liveViewer) liveViewer.stop();
+    closeParentModal();
+    applyCarMode(true);
+    showView('live');
+
+    if (syncEl.statusText) syncEl.statusText.textContent = `Verbinde (${MatheSync.formatCode(code)}) …`;
+    if (syncEl.prompt) syncEl.prompt.textContent = 'Warte auf Aufgabe vom Tablet …';
+    if (syncEl.visual) syncEl.visual.innerHTML = '';
+    if (syncEl.math) syncEl.math.innerHTML = '';
+    if (syncEl.childStatus) syncEl.childStatus.classList.add('hidden');
+    if (syncEl.solutionBtn) syncEl.solutionBtn.classList.add('hidden');
+    if (syncEl.solutionBox) syncEl.solutionBox.classList.add('hidden');
+
+    liveViewer = MatheSync.createLiveClient({
+      role: 'viewer',
+      code,
+      onStatus: (st) => {
+        if (syncEl.dot) {
+          syncEl.dot.classList.remove('online', 'connecting');
+          if (st === 'connected') syncEl.dot.classList.add('online');
+          else if (st === 'connecting' || st === 'reconnecting') syncEl.dot.classList.add('connecting');
+        }
+        if (syncEl.statusText) {
+          const nice = MatheSync.formatCode(code);
+          if (st === 'connected') syncEl.statusText.textContent = `Live · ${nice}`;
+          else if (st === 'reconnecting') syncEl.statusText.textContent = `Verbinde neu · ${nice}`;
+          else syncEl.statusText.textContent = `Verbinde · ${nice}`;
+        }
+      },
+      onMessage: renderLivePayload
+    });
+  }
+
+  function stopLiveViewer() {
+    if (liveViewer) {
+      liveViewer.stop();
+      liveViewer = null;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('live')) {
+        url.searchParams.delete('live');
+        window.history.replaceState({}, '', url.pathname + url.search);
+      }
+    } catch (_) {}
+    renderHome();
+    showView('home');
+  }
+
+  if (syncEl.startHostBtn) syncEl.startHostBtn.addEventListener('click', () => startLiveHost());
+  if (syncEl.stopHostBtn) syncEl.stopHostBtn.addEventListener('click', () => stopLiveHost(true));
+  if (syncEl.copyUrlBtn) {
+    syncEl.copyUrlBtn.addEventListener('click', () => {
+      if (!liveHost) return;
+      const u = getLiveUrl(liveHost.code);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(u).then(() => {
+          syncEl.copyUrlBtn.textContent = 'Kopiert ✓';
+          setTimeout(() => { syncEl.copyUrlBtn.textContent = 'Link kopieren'; }, 1800);
+        }).catch(() => {});
+      }
+    });
+  }
+  if (syncEl.joinBtn) {
+    syncEl.joinBtn.addEventListener('click', () => {
+      const val = syncEl.joinInput ? syncEl.joinInput.value : '';
+      if (MatheSync.normalizeCode(val).length >= 3) {
+        startLiveViewer(val);
+      }
+    });
+  }
+  if (syncEl.exitBtn) syncEl.exitBtn.addEventListener('click', stopLiveViewer);
+  if (syncEl.solutionBtn) {
+    syncEl.solutionBtn.addEventListener('click', () => {
+      const isHidden = syncEl.solutionBox.classList.toggle('hidden');
+      syncEl.solutionBtn.textContent = isHidden ? 'Musterlösung anzeigen' : 'Musterlösung ausblenden';
+    });
+  }
+
   // Enter-Taste für schnelles Arbeiten am PC/Laptop
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -931,5 +1208,16 @@
   /* ---------- Start ---------- */
   initCarMode();
   renderHome();
-  showView('home');
+
+  const liveParam = new URLSearchParams(window.location.search).get('live');
+  if (liveParam && window.MatheSync) {
+    startLiveViewer(liveParam);
+  } else {
+    showView('home');
+    try {
+      if (localStorage.getItem(LIVE_ACTIVE_KEY) === '1') {
+        startLiveHost();
+      }
+    } catch (_) {}
+  }
 })();
