@@ -30,7 +30,7 @@
         <span class="star-icon" aria-hidden="true">★</span>
         <span id="total-stars" class="num">0</span>
       </div>
-      <button type="button" id="car-mode-toggle" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht (Auto/Tesla) an oder aus" title="Großansicht (Auto / Rückbank)">
+      <button type="button" id="car-mode-toggle" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht an oder aus" title="Großansicht">
         A+
       </button>
       <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="true" aria-label="Töne an oder aus" title="Töne an/aus">
@@ -72,7 +72,7 @@
           <div id="practice-progress-fill" class="focus-progress-fill" style="width: 0%"></div>
         </div>
         <span id="step-indicator" class="focus-step num">1 / 8</span>
-        <button type="button" id="car-mode-toggle-focus" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht (Auto/Tesla) an oder aus" title="Großansicht (Auto / Rückbank)">
+        <button type="button" id="car-mode-toggle-focus" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht an oder aus" title="Großansicht">
           A+
         </button>
         <button type="button" id="sound-toggle-focus" class="icon-btn" aria-pressed="true" aria-label="Töne an oder aus" title="Töne an/aus">
@@ -118,7 +118,7 @@
         </div>
       </div>
     </section>
-    <!-- ================= LIVE-MITLESEN (ELTERN / TESLA) ================= -->
+    <!-- ================= LIVE-MITLESEN ================= -->
     <section id="view-live" class="practice-shell hidden" aria-label="Live-Mitlesen">
       <div class="focus-bar">
         <button type="button" id="live-exit-btn" class="btn btn-quiet back-btn">← Beenden</button>
@@ -133,7 +133,7 @@
       </div>
 
       <article class="question-card">
-        <h2 id="live-prompt" class="question-prompt">Warte auf Aufgabe vom Tablet …</h2>
+        <h2 id="live-prompt" class="question-prompt">Warte auf Aufgabe …</h2>
         <div id="live-visual" class="question-visual"></div>
         <div id="live-math" class="live-math"></div>
         <div id="live-child-status" class="live-child-status hidden"></div>
@@ -155,9 +155,9 @@
       <h2 id="parent-modal-title">Elternbereich</h2>
 
       <div class="modal-section">
-        <h3>Live-Mitlesen (Tablet ↔ Tesla)</h3>
+        <h3>Live-Teilen</h3>
         <p class="modal-sub">
-          Auf dem Tablet <strong>Teilen</strong> starten und im Tesla den Code eingeben (oder Link als Lesezeichen speichern).
+          Auf einem Gerät <strong>Teilen</strong> starten und auf einem zweiten Gerät den Code eingeben (oder den Link öffnen).
         </p>
 
         <div id="sync-host-off">
@@ -181,7 +181,7 @@
 
         <div class="sync-join-row">
           <input id="sync-join-input" class="num-input md" type="text" inputmode="numeric" placeholder="Code" aria-label="Live-Code eingeben" />
-          <button type="button" id="sync-join-btn" class="btn btn-secondary">Im Tesla zuschauen</button>
+          <button type="button" id="sync-join-btn" class="btn btn-secondary">Zuschauen</button>
         </div>
       </div>
 
