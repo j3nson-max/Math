@@ -102,6 +102,21 @@
     </section>
   </main>
 
+  <!-- Verstecktes Eltern-Menü (5× auf das „3“-Logo tippen) -->
+  <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
+    <div class="modal-card">
+      <h2 id="parent-modal-title">Elternbereich</h2>
+      <p>
+        Alle Sterne, gelösten Aufgaben pro Thema und die Wiederholungskiste
+        werden auf <strong>0</strong> zurückgesetzt.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="parent-cancel-btn" class="btn btn-secondary">Abbrechen</button>
+        <button type="button" id="parent-reset-btn" class="btn btn-danger">Alles auf 0 setzen</button>
+      </div>
+    </div>
+  </div>
+
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
