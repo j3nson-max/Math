@@ -165,9 +165,14 @@
       <h2 id="parent-modal-title">Elternbereich</h2>
 
       <div class="modal-section">
+        <h3>Lernstand &amp; Schwächen</h3>
+        <div id="parent-stats-box" class="parent-stats-box"></div>
+      </div>
+
+      <div class="modal-section">
         <h3>Live-Teilen</h3>
         <p class="modal-sub">
-          Auf einem Gerät <strong>Teilen</strong> starten und auf einem zweiten Gerät den Code eingeben (oder den Link öffnen).
+          Auf einem Gerät <strong>Teilen</strong> starten und auf einem zweiten Gerät den QR-Code scannen oder den Code eingeben.
         </p>
 
         <div id="sync-host-off">
@@ -182,6 +187,7 @@
             <strong id="sync-code-display" class="num">---</strong>
             <span id="sync-host-status" class="sync-badge">Verbinde …</span>
           </div>
+          <div id="sync-qr-box" class="sync-qr-box" aria-label="QR-Code zum Live-Teilen"></div>
           <div id="sync-url-display" class="sync-url"></div>
           <div class="modal-actions" style="margin-top:0.75rem;">
             <button type="button" id="sync-copy-url-btn" class="btn btn-secondary">Link kopieren</button>
@@ -193,6 +199,16 @@
           <input id="sync-join-input" class="num-input md" type="text" inputmode="numeric" placeholder="Code" aria-label="Live-Code eingeben" />
           <button type="button" id="sync-join-btn" class="btn btn-secondary">Zuschauen</button>
         </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Arbeitsblatt zum Drucken</h3>
+        <p class="modal-sub">
+          Erstellt eine frische Probearbeit (14 Aufgaben) zum Rechnen auf Papier – inklusive Lösungsblatt auf der letzten Seite.
+        </p>
+        <button type="button" id="parent-print-btn" class="btn btn-secondary" style="width:100%;">
+          Probearbeit als Arbeitsblatt drucken
+        </button>
       </div>
 
       <div class="modal-section">
@@ -223,7 +239,11 @@
     </div>
   </div>
 
+  <!-- Druck-Container (nur beim Drucken sichtbar) -->
+  <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
+
   <script src="data.js"></script>
+  <script src="qr.js"></script>
   <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
