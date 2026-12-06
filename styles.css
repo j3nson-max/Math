@@ -621,6 +621,17 @@ input[type="number"],
   width: 96px;
 }
 
+.hze-cell .num-input,
+.hze-cell .num-input.sm,
+.hze-cell .num-input.md,
+.book-table .num-input,
+.book-table .num-input.md {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.45rem 0.2rem;
+}
+
 .num-input:focus {
   outline: none;
   border-color: var(--accent);
@@ -1415,27 +1426,54 @@ body.car-mode .order-tile {
 }
 
 body.car-mode .book-table {
-  grid-template-columns: repeat(3, minmax(150px, 190px));
+  width: 100%;
+  max-width: 560px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-width: 2.5px;
+}
+
+body.car-mode .book-table .num-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.45rem 0.25rem;
+  font-size: clamp(1.35rem, 4.5vw, 2.1rem);
 }
 
 body.car-mode .book-table-head {
-  font-size: 1.45rem;
-  padding: 0.65rem;
+  font-size: clamp(1rem, 3.2vw, 1.45rem);
+  padding: 0.55rem 0.3rem;
 }
 
 body.car-mode .book-table-center {
-  font-size: 2.4rem;
+  font-size: clamp(1.5rem, 5vw, 2.4rem);
 }
 
 body.car-mode .hze-table.with-zahl {
-  grid-template-columns: repeat(3, 108px) 170px;
+  width: 100%;
+  max-width: 560px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
   border-width: 2.5px;
 }
 
+body.car-mode .hze-cell {
+  padding: 0.4rem 0.22rem;
+}
+
+body.car-mode .hze-cell .num-input,
+body.car-mode .hze-cell .num-input.sm,
+body.car-mode .hze-cell .num-input.md {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 58px;
+  padding: 0.4rem 0.2rem;
+  font-size: clamp(1.3rem, 4.5vw, 2rem);
+}
+
 body.car-mode .hze-head {
-  font-size: 1.4rem;
-  padding: 0.6rem;
+  font-size: clamp(1rem, 3.2vw, 1.4rem);
+  padding: 0.5rem 0.25rem;
 }
 
 body.car-mode .place-card {
