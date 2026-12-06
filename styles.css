@@ -1988,14 +1988,351 @@ body.kb-open #question-ref {
   }
 }
 
+/* ---------- 2-Stufen-Hilfe ---------- */
 
+.hint-step2-actions {
+  margin-top: 0.65rem;
+}
 
+.btn-sm {
+  font-size: 0.85rem;
+  padding: 0.42rem 0.85rem;
+  min-height: 36px;
+}
 
+.hint-step2 {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--warn-border);
+  color: var(--ink);
+  font-size: 0.94rem;
+}
 
+.hint-mark {
+  display: inline-block;
+  padding: 0 0.22rem;
+  margin: 0 0.04rem;
+  border-radius: 5px;
+  background: #fce7f3;
+  color: #be123c;
+  font-weight: 800;
+  text-decoration: underline;
+}
 
+/* ---------- Elternbereich: Lernstand & Schwächen ---------- */
 
+.modal-card-wide {
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
+.parent-stats-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.85rem;
+}
 
+.pstat-summary {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.6rem;
+}
 
+.pstat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
 
+.pstat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+  margin-bottom: 0.18rem;
+}
 
+.pstat-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pstat-val {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pstat-val.good { color: #047857; }
+.pstat-val.mid { color: #b45309; }
+.pstat-val.weak { color: #be123c; }
+.pstat-val.muted { color: var(--ink-soft); font-weight: 500; }
+
+.pstat-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: #efe6ec;
+  overflow: hidden;
+}
+
+.pstat-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.pstat-fill.good { background: #10b981; }
+.pstat-fill.mid { background: #f59e0b; }
+.pstat-fill.weak { background: #e11d48; }
+.pstat-fill.muted { background: transparent; }
+
+.pstat-mistakes {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.pstat-mistakes-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  margin-bottom: 0.35rem;
+}
+
+.pstat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pstat-chip {
+  font-size: 0.78rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+}
+
+/* ---------- Live-Teilen QR-Code ---------- */
+
+.sync-qr-box {
+  display: flex;
+  justify-content: center;
+  margin: 0.7rem auto 0.45rem;
+}
+
+.sync-qr-box svg {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(43, 33, 41, 0.06);
+}
+
+/* ---------- Druckbare Probearbeit (Arbeitsblatt + Lösungsblatt) ---------- */
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    padding: 0 !important;
+  }
+
+  .app-header,
+  .app-main,
+  .modal-backdrop,
+  .kb-action-bar {
+    display: none !important;
+  }
+
+  .print-sheet {
+    display: block !important;
+    font-family: var(--font-sans);
+    color: #111111;
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #222222;
+    padding-bottom: 6pt;
+    margin-bottom: 10pt;
+  }
+
+  .print-header h1 {
+    font-size: 15pt;
+    margin: 0;
+  }
+
+  .print-subtitle {
+    font-size: 9pt;
+    color: #444444;
+  }
+
+  .print-meta {
+    text-align: right;
+    font-size: 9.5pt;
+    line-height: 1.55;
+  }
+
+  .print-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+  }
+
+  .print-task {
+    border: 1px solid #bbbbbb;
+    border-radius: 6pt;
+    padding: 7pt 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-task-head {
+    font-weight: 700;
+    margin-bottom: 4pt;
+    font-size: 9.8pt;
+  }
+
+  .print-task-num {
+    margin-right: 3pt;
+  }
+
+  .print-visual {
+    margin: 4pt 0 6pt;
+  }
+
+  .print-visual svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .print-visual .geheimschrift-box,
+  .print-visual .story-card,
+  .print-visual .steckbrief-frame {
+    padding: 4pt;
+    margin: 0;
+    box-shadow: none;
+    border: 1px solid #dddddd;
+    background: #ffffff;
+    font-size: 9pt;
+  }
+
+  .print-visual .school-table {
+    font-size: 7.5pt;
+  }
+
+  .print-visual .school-table th,
+  .print-visual .school-table td {
+    padding: 2pt 3pt;
+  }
+
+  .print-math {
+    margin-top: 5pt;
+    font-size: 10.5pt;
+    font-weight: 700;
+  }
+
+  .print-blank {
+    display: inline-block;
+    min-width: 48pt;
+    border-bottom: 1.2pt solid #222222;
+    height: 12pt;
+    vertical-align: baseline;
+  }
+
+  .print-blank.sm {
+    min-width: 30pt;
+  }
+
+  .print-circle {
+    display: inline-block;
+    width: 16pt;
+    height: 16pt;
+    border: 1.2pt solid #222222;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin: 0 4pt;
+  }
+
+  .print-mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4pt;
+    font-size: 9.5pt;
+  }
+
+  .print-mini-table th,
+  .print-mini-table td {
+    border: 1px solid #444444;
+    text-align: center;
+    padding: 3pt 4pt;
+  }
+
+  .print-mini-table th {
+    background: #f3f4f6;
+  }
+
+  .print-mini-table td {
+    height: 18pt;
+  }
+
+  .print-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8pt;
+    margin-top: 5pt;
+    font-size: 10pt;
+    font-weight: 600;
+  }
+
+  .print-subline {
+    margin-top: 4pt;
+    font-size: 8.8pt;
+  }
+
+  .print-solutions-page {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .print-solutions-page h2 {
+    font-size: 13pt;
+    border-bottom: 1.5pt solid #222222;
+    padding-bottom: 4pt;
+    margin: 0 0 8pt;
+  }
+
+  .print-sol-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5pt;
+  }
+
+  .print-sol-row {
+    font-size: 9.5pt;
+    border-bottom: 1px dashed #cccccc;
+    padding-bottom: 4pt;
+  }
+
+  .print-sol-explain {
+    color: #444444;
+    margin-left: 4pt;
+  }
+}
