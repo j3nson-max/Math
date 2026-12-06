@@ -485,7 +485,9 @@
     if (mode === 'schritte') {
       const stepType = pick([
         { name: 'Einerschritten', delta: 1 },
+        { name: 'Fünferschritten', delta: 5 },
         { name: 'Zehnerschritten', delta: 10 },
+        { name: 'Fünfzigerschritten', delta: 50 },
         { name: 'Hunderterschritten', delta: 100 }
       ]);
       const back = Math.random() < 0.45;
@@ -493,8 +495,12 @@
       let start;
       if (stepType.delta === 1) {
         start = back ? randInt(110, 990) : randInt(105, 985);
+      } else if (stepType.delta === 5) {
+        start = back ? randInt(25, 195) * 5 : randInt(20, 190) * 5;
       } else if (stepType.delta === 10) {
         start = back ? randInt(150, 980) : randInt(110, 940);
+      } else if (stepType.delta === 50) {
+        start = back ? randInt(250, 990) : randInt(50, 790);
       } else {
         start = back ? randInt(505, 995) : randInt(15, 595);
       }
@@ -578,18 +584,30 @@
       };
     }
 
-    // Ordnen (prozedural generierte knifflige 5er-Gruppen aus beliebigen 3 Ziffern)
+    // Ordnen (inkl. gemischter 2-/3-stelliger Zahlen mit 0 wie im AH S. 16 #4b)
     const desc = mode === 'ordnen_desc' ? true : Math.random() < 0.5;
-    const digitsPool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
-    const [d1, d2, d3] = digitsPool;
-    const pool = [
-      d1 * 100 + d2 * 10 + d3,
-      d1 * 100 + d3 * 10 + d2,
-      d2 * 100 + d1 * 10 + d3,
-      d2 * 100 + d3 * 10 + d1,
-      d3 * 100 + d1 * 10 + d2,
-      d3 * 100 + d2 * 10 + d1
-    ];
+    let pool;
+    if (Math.random() < 0.28) {
+      const [a, b] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2);
+      pool = [
+        a * 10 + b,
+        b * 10 + a,
+        a * 100 + b,
+        a * 100 + b * 10,
+        b * 100 + a,
+        b * 100 + a * 10
+      ];
+    } else {
+      const [d1, d2, d3] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+      pool = [
+        d1 * 100 + d2 * 10 + d3,
+        d1 * 100 + d3 * 10 + d2,
+        d2 * 100 + d1 * 10 + d3,
+        d2 * 100 + d3 * 10 + d1,
+        d3 * 100 + d1 * 10 + d2,
+        d3 * 100 + d2 * 10 + d1
+      ];
+    }
     const sortedAsc = shuffle(pool).slice(0, 5).sort((x, y) => x - y);
     const expected = desc ? sortedAsc.slice().reverse() : sortedAsc.slice();
     const tiles = shuffle(sortedAsc);
@@ -617,7 +635,48 @@
      ========================================================================== */
 
   function genNachbarzahlen(forceTricky) {
-    const mode = forceTricky ? 'vn_tricky' : pick(['vn', 'vn_tricky', 'nz', 'nh']);
+    const mode = forceTricky
+      ? pick(['vn_tricky', 'vn_reverse'])
+      : pick(['vn', 'vn_tricky', 'vn_reverse', 'nz', 'nh']);
+
+    if (mode === 'vn_reverse') {
+      const z = randInt(105, 995);
+      const giveLeft = Math.random() < 0.5;
+      if (giveLeft) {
+        return {
+          topicId: 'nachbarzahlen',
+          tag: 'Vorgänger und Nachfolger',
+          prompt: 'Ergänze die fehlenden Zahlen in der Tabelle.',
+          hint: `Der Vorgänger (V) ist ${z - 1}. Zähle + 1 für Z und noch einmal + 1 für N.`,
+          visualHtml: '',
+          type: 'neighbors',
+          givenPos: 'left',
+          left: z - 1,
+          leftLabel: 'V',
+          centerLabel: 'Z',
+          rightLabel: 'N',
+          askCloser: false,
+          expected: { center: z, right: z + 1 },
+          explain: `V = ${z - 1} → Z = ${z}, N = ${z + 1}.`
+        };
+      }
+      return {
+        topicId: 'nachbarzahlen',
+        tag: 'Vorgänger und Nachfolger',
+        prompt: 'Ergänze die fehlenden Zahlen in der Tabelle.',
+        hint: `Der Nachfolger (N) ist ${z + 1}. Zähle − 1 für Z und noch einmal − 1 für V.`,
+        visualHtml: '',
+        type: 'neighbors',
+        givenPos: 'right',
+        right: z + 1,
+        leftLabel: 'V',
+        centerLabel: 'Z',
+        rightLabel: 'N',
+        askCloser: false,
+        expected: { left: z - 1, center: z },
+        explain: `N = ${z + 1} → Z = ${z}, V = ${z - 1}.`
+      };
+    }
 
     if (mode === 'vn' || mode === 'vn_tricky') {
       let z;
@@ -639,6 +698,7 @@
         hint: 'Vorgänger = 1 weniger (− 1). Nachfolger = 1 mehr (+ 1). Achte auf Zehner- und Hunderterübergänge (z. B. 899 → 900)!',
         visualHtml: '',
         type: 'neighbors',
+        givenPos: 'center',
         center: z,
         leftLabel: 'V',
         centerLabel: 'Z',
@@ -650,6 +710,28 @@
     }
 
     if (mode === 'nz') {
+      if (Math.random() < 0.2) {
+        // Glatte Zehnerzahl in der Mitte (Buch S. 19 #7: 720 -> 710 / 730)
+        const z = randInt(12, 98) * 10;
+        const left = z - 10;
+        const right = z + 10;
+        return {
+          topicId: 'nachbarzahlen',
+          tag: 'Nachbarzehner (NZ)',
+          prompt: 'Notiere die beiden Nachbarzehner (NZ).',
+          hint: `${z} ist selbst eine Zehnerzahl! Gehe einen Zehner zurück (− 10) und einen Zehner vor (+ 10).`,
+          visualHtml: '',
+          type: 'neighbors',
+          givenPos: 'center',
+          center: z,
+          leftLabel: 'NZ',
+          centerLabel: 'Z',
+          rightLabel: 'NZ',
+          askCloser: false,
+          expected: { left, right },
+          explain: `Die Nachbarzehner von ${z} sind ${left} (− 10) und ${right} (+ 10).`
+        };
+      }
       const tens = randInt(11, 98) * 10;
       const e = pick([1, 2, 3, 4, 6, 7, 8, 9]);
       const z = tens + e;
@@ -663,6 +745,7 @@
         hint: `${z} liegt zwischen ${left} und ${right}. Schau auf die Einerstelle (${e}), um zu sehen, welcher Zehner näher liegt.`,
         visualHtml: '',
         type: 'neighbors',
+        givenPos: 'center',
         center: z,
         leftLabel: 'NZ',
         centerLabel: 'Z',
@@ -675,6 +758,28 @@
     }
 
     // Nachbarhunderter (NH)
+    if (Math.random() < 0.2) {
+      // Glatte Hunderterzahl in der Mitte (AH S. 27 #3: 700 -> 600 / 800)
+      const z = randInt(2, 9) * 100;
+      const left = z - 100;
+      const right = z + 100;
+      return {
+        topicId: 'nachbarzahlen',
+        tag: 'Nachbarhunderter (NH)',
+        prompt: 'Notiere die beiden Nachbarhunderter (NH).',
+        hint: `${z} ist selbst eine Hunderterzahl! Gehe einen Hunderter zurück (− 100) und einen Hunderter vor (+ 100).`,
+        visualHtml: '',
+        type: 'neighbors',
+        givenPos: 'center',
+        center: z,
+        leftLabel: 'NH',
+        centerLabel: 'Z',
+        rightLabel: 'NH',
+        askCloser: false,
+        expected: { left, right },
+        explain: `Die Nachbarhunderter von ${z} sind ${left} (− 100) und ${right} (+ 100).`
+      };
+    }
     const hundreds = randInt(1, 8) * 100;
     let offset = randInt(1, 99);
     if (offset === 50) offset = pick([42, 48, 52, 58]);
@@ -689,6 +794,7 @@
       hint: `${z} liegt zwischen ${left} und ${right}. Bis 49 ist der kleinere Hunderter näher, ab 51 der größere.`,
       visualHtml: '',
       type: 'neighbors',
+      givenPos: 'center',
       center: z,
       leftLabel: 'NH',
       centerLabel: 'Z',
@@ -731,8 +837,8 @@
 
     if (mode === 'hunderter' || mode === 'hunderter_tricky') {
       const num = mode === 'hunderter_tricky'
-        ? randInt(1, 8) * 100 + pick([45, 48, 49, 50, 51, 52, 55, 95, 97, 99])
-        : randInt(101, 949);
+        ? randInt(1, 9) * 100 + pick([45, 48, 49, 50, 51, 52, 55, 82, 95, 97])
+        : randInt(101, 994);
       const rounded = Math.round(num / 100) * 100;
       const z = Math.floor((num % 100) / 10);
       return {
@@ -832,7 +938,7 @@
     }
 
     if (mode === 'rechnen_qs') {
-      const kind = pick(['add', 'sub', 'mul', 'hze']);
+      const kind = pick(['add', 'sub', 'mul', 'div', 'hze']);
       let expr, res;
       if (kind === 'add') {
         const a = randInt(15, 65);
@@ -849,6 +955,11 @@
         const b = randInt(3, 9);
         expr = `${a} · ${b}`;
         res = a * b;
+      } else if (kind === 'div') {
+        const b = randInt(3, 10);
+        res = randInt(2, 9);
+        const a = res * b;
+        expr = `${a} : ${b}`;
       } else {
         const h = randInt(1, 9) * 100;
         const z = randInt(1, 9) * 10;
@@ -870,8 +981,8 @@
       };
     }
 
-    // Passende Zahl zur Quersumme finden
-    const targetQs = randInt(4, 24);
+    // Passende Zahl zur Quersumme finden (bis Qs 23 wie Buch S. 21 #6)
+    const targetQs = randInt(4, 23);
     return {
       topicId: 'quersumme',
       tag: 'Passende Zahl finden',
@@ -1185,23 +1296,21 @@
     }
 
     if (mode === 'quersumme_raetsel') {
+      // Wie AH S. 14 #3a-b: direkte H/Z/E-Angabe (oft mit 0 Zehnern oder 0 Einern)
       const h = randInt(1, 9);
-      const z = randInt(0, 9);
-      const e = randInt(1, 9);
+      const z = Math.random() < 0.4 ? 0 : randInt(1, 9);
+      const e = z === 0 ? randInt(1, 9) : Math.random() < 0.35 ? 0 : randInt(1, 9);
       const ans = h * 100 + z * 10 + e;
-      const low = h * 100 + z * 10;
-      const high = low + 10;
-      const qs = h + z + e;
       return {
         topicId: 'zahlenraetsel',
         tag: 'Zahlenrätsel',
         prompt: 'Löse das Zahlenrätsel.',
-        hint: `Hunderter (${h}) und Zehner (${z}) kennst du schon: ${h} + ${z} = ${h + z}. Wie groß muss der Einer sein, damit die Quersumme ${qs} ergibt?`,
-        visualHtml: `<div class="story-card">Meine Zahl liegt zwischen ${low} und ${high} und hat die Quersumme ${qs}.</div>`,
+        hint: `Setze der Reihe nach zusammen: ${h} Hunderter, ${z} Zehner und ${e} Einer.`,
+        visualHtml: `<div class="story-card">Die gesuchte Zahl hat ${h} Hunderter, ${z} Zehner und ${e} Einer.</div>`,
         type: 'single_number',
         unit: '',
         expected: ans,
-        explain: `H = ${h}, Z = ${z} → ${h} + ${z} + ${e} = ${qs} → ${ans}.`
+        explain: `${h} Hunderter, ${z} Zehner und ${e} Einer ergeben ${ans}.`
       };
     }
 
@@ -1529,15 +1638,14 @@
 
     if (mode === 'ergaenzen') {
       const toThousand = Math.random() < 0.45;
-      const step5 = Math.random() < 0.4;
       let start, goal;
       if (toThousand) {
         goal = 1000;
-        start = step5 ? randInt(21, 195) * 5 : randInt(11, 95) * 10;
+        start = randInt(11, 95) * 10;
       } else {
         const h = randInt(2, 9);
         goal = h * 100;
-        start = (h - 1) * 100 + (step5 ? randInt(1, 19) * 5 : randInt(1, 9) * 10);
+        start = (h - 1) * 100 + randInt(1, 9) * 10;
       }
       const diff = goal - start;
       return {
@@ -1546,7 +1654,7 @@
         prompt: 'Ergänze.',
         hint: goal === 1000
           ? `Ergänze erst zum nächsten Hunderter (${Math.ceil(start / 100) * 100} €) und dann weiter bis 1000 €.`
-          : `Ergänze Schritt für Schritt von ${start} € bis ${goal} €.`,
+          : `Wie viele Zehner fehlen von ${start} € bis ${goal} €?`,
         visualHtml: '',
         type: 'single_number',
         inlinePrefix: `${start} € +`,
@@ -1557,22 +1665,25 @@
       };
     }
 
-    // Dividieren mit Rest (AH S. 9)
+    // Dividieren mit Rest (AH S. 9 #2 — inkl. Aufgaben ohne Rest: R 0)
     const divisors = [3, 4, 5, 6, 7, 8, 9];
     const div = pick(divisors);
     const q = randInt(2, 9);
-    const r = randInt(1, div - 1);
+    const r = Math.random() < 0.2 ? 0 : randInt(1, div - 1);
     const dividend = q * div + r;
     return {
       topicId: 'sachaufgaben',
       tag: 'Dividieren mit Rest',
       prompt: 'Rechne. Wo bleibt ein Rest?',
-      hint: `Überlege mit der ${div}er-Reihe: Wie oft passt die ${div} ganz in die ${dividend}? Was bleibt als Rest übrig?`,
+      hint: `Überlege mit der ${div}er-Reihe: Wie oft passt die ${div} ganz in die ${dividend}? Bleibt ein Rest übrig (sonst 0)?`,
       visualHtml: '',
       type: 'div_rest',
       expr: `${dividend} : ${div}`,
       expected: { q, r },
-      explain: `${q} · ${div} = ${q * div}. Rest ${r} → ${dividend} : ${div} = ${q} R ${r}.`
+      explain:
+        r === 0
+          ? `${q} · ${div} = ${dividend}. Kein Rest (R 0) → ${dividend} : ${div} = ${q} R 0.`
+          : `${q} · ${div} = ${q * div}. Rest ${r} → ${dividend} : ${div} = ${q} R ${r}.`
     };
   }
 
