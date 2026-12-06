@@ -1,23 +1,19 @@
 /* ==========================================================================
    Mathe-Trainer Klasse 3 — Live-Sync über MQTT 3.1.1 auf WSS Port 443
-   Primär: wss://mqtt.eclipseprojects.io:443/mqtt (Standard-HTTPS-Port 443,
-   funktioniert im Mobilfunknetz, über getrennte Subnetze/VLANs und dauerhaft
-   auf Fire TV Stick dank 20s-PING-Heartbeat + Zombie-Erkennung, ohne 250/Tag-Limit).
+   Fest auf wss://mqtt.eclipseprojects.io:443/mqtt (kein Broker-Auseinanderlaufen),
+   mit 18s-PING-Heartbeat, bidirektionalem request_state-Sync, 35s-Auto-Refresh
+   und Screen Wake Lock für dauerhaften Betrieb auf Fire TV Stick & Tablets.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  const BROKERS = [
-    'wss://mqtt.eclipseprojects.io:443/mqtt',
-    'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt'
-  ];
-
+  const BROKER_URL = 'wss://mqtt.eclipseprojects.io:443/mqtt';
   const TOPIC_PREFIX = 'mathe-kl3-live-v3/';
   const KEEPALIVE_SEC = 25;
   const PING_INTERVAL_MS = 18000;
   const PONG_TIMEOUT_MS = 12000;
+  const SYNC_REFRESH_MS = 35000;
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8');
@@ -144,13 +140,14 @@
     const role = opts.role; // 'host' | 'viewer'
     const code = normalizeCode(opts.code);
     const topic = TOPIC_PREFIX + code;
+    const reqTopic = topic + '/req';
     const onStatus = opts.onStatus || function () {};
     const onMessage = opts.onMessage || function () {};
+    const onRequestState = opts.onRequestState || null;
 
     let closedByUser = false;
     let ws = null;
     let isConnected = false;
-    let brokerIdx = 0;
     let consecutiveFailures = 0;
     let packetId = 1;
     let rxBuffer = new Uint8Array(0);
@@ -159,15 +156,42 @@
     let connectTimeout = null;
     let pingTimer = null;
     let pongDeadlineTimer = null;
+    let syncRefreshTimer = null;
+    let wakeLock = null;
 
-    let latestPayload = null;
+    let latestRetainedPayload = null;
     let lastTs = 0;
+    let lastMessageAt = 0;
+    let lastReqHandledAt = 0;
+
+    async function acquireWakeLock() {
+      if (role !== 'viewer' || closedByUser) return;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.wakeLock && navigator.wakeLock.request) {
+          if (wakeLock) return;
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+          });
+        }
+      } catch (_) {
+        wakeLock = null;
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        try { wakeLock.release(); } catch (_) {}
+        wakeLock = null;
+      }
+    }
 
     function clearTimers() {
       if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
       if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
       if (pongDeadlineTimer) { clearTimeout(pongDeadlineTimer); pongDeadlineTimer = null; }
+      if (syncRefreshTimer) { clearInterval(syncRefreshTimer); syncRefreshTimer = null; }
     }
 
     function sendRaw(bytes) {
@@ -180,6 +204,18 @@
         }
       }
       return false;
+    }
+
+    function sendStateRequest() {
+      if (closedByUser || role !== 'viewer') return;
+      if (!isConnected) {
+        connect();
+        return;
+      }
+      const reqPayload = JSON.stringify({ kind: 'request_state', ts: Date.now() });
+      if (!sendRaw(buildPublishPacket(reqTopic, reqPayload, false))) {
+        forceReconnect();
+      }
     }
 
     function startHeartbeat() {
@@ -196,6 +232,15 @@
           if (!closedByUser) forceReconnect();
         }, PONG_TIMEOUT_MS);
       }, PING_INTERVAL_MS);
+
+      if (role === 'viewer' && !syncRefreshTimer) {
+        syncRefreshTimer = setInterval(() => {
+          if (closedByUser || !isConnected) return;
+          if (Date.now() - lastMessageAt >= SYNC_REFRESH_MS) {
+            sendStateRequest();
+          }
+        }, SYNC_REFRESH_MS);
+      }
     }
 
     function handleMqttPacket(type, flags, body) {
@@ -217,8 +262,16 @@
           if (role === 'viewer') {
             packetId = (packetId % 65535) + 1;
             sendRaw(buildSubscribePacket(packetId, topic));
-          } else if (latestPayload) {
-            sendRaw(buildPublishPacket(topic, latestPayload, true));
+            // Nach kurzer Pause aktuellen Stand aktiv anfordern (falls retained veraltet/leer)
+            setTimeout(() => {
+              if (!closedByUser && isConnected) sendStateRequest();
+            }, 350);
+          } else {
+            packetId = (packetId % 65535) + 1;
+            sendRaw(buildSubscribePacket(packetId, reqTopic));
+            if (latestRetainedPayload) {
+              sendRaw(buildPublishPacket(topic, latestRetainedPayload, true));
+            }
           }
         } else {
           forceReconnect();
@@ -230,18 +283,35 @@
         // PUBLISH
         if (body.length < 2) return;
         const topicLen = (body[0] << 8) | body[1];
+        if (2 + topicLen > body.length) return;
+        const msgTopic = decoder.decode(body.subarray(2, 2 + topicLen));
         const qos = (flags >> 1) & 0x03;
         let payloadStart = 2 + topicLen;
-        if (qos > 0) payloadStart += 2; // Packet Identifier bei QoS 1/2 überspringen
+        if (qos > 0) payloadStart += 2;
         if (payloadStart > body.length) return;
-        const payloadBytes = body.subarray(payloadStart);
-        const text = decoder.decode(payloadBytes);
-        try {
-          const data = JSON.parse(text);
-          if (data && typeof data.ts === 'number' && data.ts < lastTs) return;
-          if (data && typeof data.ts === 'number') lastTs = data.ts;
-          onMessage(data);
-        } catch (_) {}
+        const text = decoder.decode(body.subarray(payloadStart));
+
+        if (role === 'host' && msgTopic === reqTopic) {
+          const now = Date.now();
+          if (now - lastReqHandledAt < 1200) return;
+          lastReqHandledAt = now;
+          if (onRequestState) {
+            onRequestState();
+          } else if (latestRetainedPayload) {
+            sendRaw(buildPublishPacket(topic, latestRetainedPayload, true));
+          }
+          return;
+        }
+
+        if (role === 'viewer' && msgTopic === topic) {
+          lastMessageAt = Date.now();
+          try {
+            const data = JSON.parse(text);
+            if (data && typeof data.ts === 'number' && data.ts < lastTs) return;
+            if (data && typeof data.ts === 'number') lastTs = data.ts;
+            onMessage(data);
+          } catch (_) {}
+        }
       }
     }
 
@@ -252,13 +322,7 @@
       onStatus('reconnecting');
 
       consecutiveFailures += 1;
-      // Primär-Broker (Port 443) 2× versuchen, bevor auf Ersatz-Broker gewechselt wird
-      if (consecutiveFailures >= 2) {
-        brokerIdx = (brokerIdx + 1) % BROKERS.length;
-        consecutiveFailures = 0;
-      }
-
-      const delay = Math.min(5000, 1500 + consecutiveFailures * 1200);
+      const delay = Math.min(5000, 1200 + consecutiveFailures * 1000);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         if (!closedByUser) connect();
@@ -281,11 +345,10 @@
       rxBuffer = new Uint8Array(0);
       onStatus(consecutiveFailures > 0 ? 'reconnecting' : 'connecting');
 
-      const url = BROKERS[brokerIdx];
       const cid = `mkl3_${role}_${code}_${Math.random().toString(36).slice(2, 8)}`;
 
       try {
-        ws = new WebSocket(url, 'mqtt');
+        ws = new WebSocket(BROKER_URL, 'mqtt');
         ws.binaryType = 'arraybuffer';
       } catch (_) {
         scheduleReconnect();
@@ -322,12 +385,15 @@
       };
     }
 
-    function publish(obj) {
+    function publish(obj, publishOpts) {
       if (closedByUser) return;
+      const retain = !publishOpts || publishOpts.retain !== false;
       const payload = JSON.stringify(obj);
-      latestPayload = payload;
+      if (retain) {
+        latestRetainedPayload = payload;
+      }
       if (isConnected) {
-        if (!sendRaw(buildPublishPacket(topic, payload, true))) {
+        if (!sendRaw(buildPublishPacket(topic, payload, retain))) {
           forceReconnect();
         }
       }
@@ -336,17 +402,21 @@
     function handleOnlineOrVisible() {
       if (closedByUser) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (role === 'viewer') acquireWakeLock();
       if (!isConnected) {
         connect();
       } else {
-        // Sofortigen Ping auslösen, um halbtote Verbindung nach Aufwachen direkt zu prüfen
         if (!sendRaw(PINGREQ_PACKET)) {
           forceReconnect();
+        } else if (role === 'viewer') {
+          sendStateRequest();
         }
       }
     }
 
     connect();
+    if (role === 'viewer') acquireWakeLock();
+
     if (typeof window !== 'undefined') {
       window.addEventListener('online', handleOnlineOrVisible);
     }
@@ -357,6 +427,7 @@
     function stop() {
       closedByUser = true;
       clearTimers();
+      releaseWakeLock();
       isConnected = false;
       if (ws) {
         try { ws.onclose = null; ws.onerror = null; ws.onmessage = null; ws.close(); } catch (_) {}
@@ -374,6 +445,7 @@
     return {
       code,
       publish,
+      requestState: sendStateRequest,
       stop
     };
   }
