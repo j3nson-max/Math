@@ -2017,12 +2017,90 @@
     return list;
   }
 
+  function buildStep2Html(q) {
+    if (!q) return '';
+
+    // Runden: entscheidende Ziffer farbig markieren
+    if (q.topicId === 'runden' && q.inlinePrefix) {
+      const m = String(q.inlinePrefix).match(/(\d+)/);
+      if (m) {
+        const s = m[1];
+        if (q.tag === 'Runde auf Zehner' && s.length >= 2) {
+          const e = Number(s[s.length - 1]);
+          const marked = `${s.slice(0, -1)}<span class="hint-mark">${s[s.length - 1]}</span>`;
+          return `<div class="hint-step2"><strong>Zwischenschritt:</strong> <span class="num">${marked}</span> → Einer ist <strong>${e}</strong> (${e >= 5 ? 'ab 5 → aufrunden' : '0–4 → abrunden'}).</div>`;
+        }
+        if (q.tag === 'Runde auf Hunderter' && s.length >= 3) {
+          const z = Number(s[s.length - 2]);
+          const marked = `${s.slice(0, -2)}<span class="hint-mark">${s[s.length - 2]}</span>${s[s.length - 1]}`;
+          return `<div class="hint-step2"><strong>Zwischenschritt:</strong> <span class="num">${marked}</span> → Zehner ist <strong>${z}</strong> (${z >= 5 ? 'ab 5 → aufrunden' : '0–4 → abrunden'}).</div>`;
+        }
+      }
+    }
+
+    // Zahlenstrahl: Zehnerstrich + 5er-Strich markieren
+    if (q.topicId === 'zahlenstrahl' && q.tag === 'Zahlenstrahl' && typeof q.expected === 'number') {
+      const baseTen = Math.floor(q.expected / 10) * 10;
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> ① Dicker Zehnerstrich links: <strong class="num">${baseTen}</strong> · ② Mittlerer 5er-Strich: <strong class="num">${baseTen + 5}</strong> · ③ Jetzt genau bis zum roten Pfeil weiterzählen.</div>`;
+    }
+
+    // Vergleichen & Ordnen
+    if (q.type === 'compare' || q.type === 'order') {
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Vergleiche immer von links nach rechts: ① zuerst die <strong>Hunderter</strong>, ② bei Gleichstand die <strong>Zehner</strong>, ③ zuletzt die <strong>Einer</strong>.</div>`;
+    }
+
+    // Nachbarzahlen
+    if (q.type === 'neighbors' && typeof q.center === 'number') {
+      const h = Math.floor(q.center / 100) * 100;
+      const z = Math.floor((q.center % 100) / 10) * 10;
+      const e = q.center % 10;
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Zerlege <strong class="num">${q.center}</strong> = <span class="num">${h} + ${z} + ${e}</span>. Schau jetzt, welche Stelle sich bei <strong>${q.leftLabel}</strong> und <strong>${q.rightLabel}</strong> ändert.</div>`;
+    }
+
+    // Quersumme berechnen
+    if (q.topicId === 'quersumme' && q.tag === 'Quersumme berechnen' && q.inlinePrefix) {
+      const m = String(q.inlinePrefix).match(/(\d+)/);
+      if (m) {
+        const parts = m[1].split('').join(' + ');
+        return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Ziffern einzeln addieren: <strong class="num">${parts} = ?</strong></div>`;
+      }
+    }
+    if (q.type === 'calc_and_qs') {
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> ① Rechne zuerst <strong class="num">${q.expr} = ?</strong> aus. ② Zähle danach alle einzelnen Ziffern deines Ergebnisses zusammen.</div>`;
+    }
+
+    // Steckbriefe / Zerlegung
+    if (q.type === 'zerlegung' && typeof q.num === 'number') {
+      const s = String(q.num);
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> <span class="num"><span class="hint-mark">${s[0]}</span> Hunderter · <span class="hint-mark">${s[1]}</span> Zehner · <span class="hint-mark">${s[2]}</span> Einer</span> → schreibe die vollen Stellenwerte (z. B. 300 + 40 + 5).</div>`;
+    }
+    if (q.type === 'hze_input') {
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Zähle getrennt: ① erst alle <strong>Hunderter</strong>, ② dann alle <strong>Zehner</strong>, ③ dann alle <strong>Einer</strong>. Wenn eine Sorte fehlt, trage eine <strong>0</strong> ein.</div>`;
+    }
+
+    // Dividieren mit Rest
+    if (q.type === 'div_rest' && q.expr) {
+      const m = String(q.expr).match(/(\d+)\s*:\s*(\d+)/);
+      if (m) {
+        return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Gehe die <strong>${m[2]}er-Reihe</strong> durch: Welche Zahl aus der ${m[2]}er-Reihe liegt am nächsten unter <strong class="num">${m[1]}</strong>? Der Abstand bis ${m[1]} ist der Rest.</div>`;
+      }
+    }
+
+    // Sachaufgaben & Zahlenrätsel
+    if (q.topicId === 'sachaufgaben') {
+      return `<div class="hint-step2"><strong>Zwischenschritt (F–L–A):</strong> ① <strong>F</strong>rage genau lesen (welche Einheit?) · ② <strong>L</strong>ösungsrechnung Schritt für Schritt aufschreiben · ③ <strong>A</strong>ntwort kurz im Kopf prüfen.</div>`;
+    }
+
+    return '';
+  }
+
   global.MatheData = {
     TOPICS,
     quersumme,
     zahlZuWort,
     questionSignature,
     diagnoseError,
+    buildStep2Html,
     generateSimilarQuestion,
     generateSession
   };
