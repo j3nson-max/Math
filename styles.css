@@ -1287,4 +1287,81 @@ input[type="number"],
   transform: translateY(-1px);
 }
 
+/* Native Zahl-Pfeile ausblenden (stören auf Tablets) */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.num-input.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(184, 59, 115, 0.15);
+}
+
+/* Kompaktes, ruhiges Ziffernfeld (2 Reihen — perfekt für Fire Tablet, iPad & Handy) */
+.numpad {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.65rem;
+  background: var(--bg-soft);
+  border-radius: var(--radius-md);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.numpad-key {
+  min-height: 50px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 90ms ease, background var(--ease), border-color var(--ease);
+  box-shadow: 0 2px 0 rgba(90, 32, 66, 0.08);
+}
+
+.numpad-key:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.numpad-key:active {
+  transform: translateY(1px) scale(0.97);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.numpad-key.key-action {
+  background: var(--bg-page);
+  color: var(--ink-soft);
+  font-size: 1.15rem;
+}
+
+.numpad-key.key-action:hover {
+  color: var(--accent);
+}
+
+.numpad-key:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+
 
