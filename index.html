@@ -26,9 +26,9 @@
       <span class="brand-title">Mathe-Trainer</span>
     </button>
     <div class="header-actions">
-      <div class="star-pill" title="Gesammelte Sterne">
-        <span class="star-icon" aria-hidden="true">★</span>
-        <span id="total-stars" class="num">0</span>
+      <div class="star-pill" title="Gesammelte Smileys">
+        <span class="smiley-icon" aria-hidden="true">😊</span>
+        <span id="total-smileys" class="num">0</span>
       </div>
       <button type="button" id="car-mode-toggle" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht an oder aus" title="Großansicht">
         A+
@@ -58,7 +58,18 @@
         </div>
       </div>
 
-      <p class="section-label">Themen bis 1 000</p>
+      <div id="smiley-panel" class="smiley-panel" aria-label="Smiley-Fortschritt">
+        <div class="smiley-panel-top">
+          <span class="smiley-panel-title">Nächster Smiley</span>
+          <span id="smiley-progress-text" class="smiley-progress-text num">0 / 20</span>
+        </div>
+        <div class="smiley-bar" aria-hidden="true">
+          <div id="smiley-progress-fill" class="smiley-bar-fill" style="width: 0%"></div>
+        </div>
+        <div id="smiley-shelf" class="smiley-shelf"></div>
+      </div>
+
+      <p class="section-label">Themen bis 1 000 · max. 5 Punkte pro Thema</p>
       <div id="topic-grid" class="topic-grid"></div>
     </section>
 
@@ -188,13 +199,27 @@
       <div class="modal-section">
         <h3>Neustart</h3>
         <p class="modal-sub">
-          Setzt alle Sterne, gelösten Aufgaben und die Wiederholungskiste auf <strong>0</strong> zurück.
+          Setzt alle Smileys, den Fortschritt pro Thema und die Wiederholungskiste auf <strong>0</strong> zurück.
         </p>
         <button type="button" id="parent-reset-btn" class="btn btn-danger">Alles auf 0 setzen</button>
       </div>
 
       <div class="modal-actions" style="margin-top:1rem;">
         <button type="button" id="parent-cancel-btn" class="btn btn-quiet">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glückwunsch-Karte bei neuem Smiley (20/20) -->
+  <div id="smiley-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="smiley-modal-title">
+    <div class="modal-card">
+      <div id="smiley-modal-emoji" class="smiley-reward-emoji" aria-hidden="true">😊</div>
+      <h2 id="smiley-modal-title">Neuer Smiley!</h2>
+      <p id="smiley-modal-text">
+        Stark! Du hast 20 Aufgaben aus verschiedenen Themen richtig gelöst.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="smiley-modal-close" class="btn btn-primary">Weiter</button>
       </div>
     </div>
   </div>
