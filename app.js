@@ -257,13 +257,130 @@
       state.index + 1 === total ? 'Auswertung →' : 'Weiter →';
 
     renderAnswerUI(q);
+    enhanceInputs();
     broadcastLiveQuestion('open', '');
 
-    // Erstes Eingabefeld fokussieren (auf Desktop)
+    // Erstes Eingabefeld fokussieren (nur am Desktop mit Maus/Tastatur)
     const firstInput = el.answerArea.querySelector('input');
-    if (firstInput && window.innerWidth > 640) {
+    if (firstInput && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
       firstInput.focus();
     }
+  }
+
+  /* ---------- Eingabe-Komfort & Tastatur-bewusste Prüfen-Leiste ---------- */
+
+  let focusedInput = null;
+  const clearFieldBtn = document.getElementById('clear-field-btn');
+
+  function isTouchViewport() {
+    return (
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      window.innerWidth <= 900
+    );
+  }
+
+  function updateKbOffset() {
+    if (!document.body.classList.contains('kb-open')) {
+      document.documentElement.style.setProperty('--kb-offset', '0px');
+      return;
+    }
+    if (window.visualViewport) {
+      const vv = window.visualViewport;
+      const offset = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+      document.documentElement.style.setProperty('--kb-offset', `${Math.round(offset)}px`);
+    }
+  }
+
+  function setKeyboardOpen(open) {
+    document.body.classList.toggle('kb-open', open && isTouchViewport());
+    updateKbOffset();
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateKbOffset);
+    window.visualViewport.addEventListener('scroll', updateKbOffset);
+  }
+
+  if (clearFieldBtn) {
+    // pointerdown verhindert, dass das Feld beim Tippen den Fokus verliert
+    clearFieldBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (focusedInput && !focusedInput.disabled) {
+        focusedInput.value = '';
+        focusedInput.classList.remove('is-wrong');
+        focusedInput.focus();
+      }
+    });
+  }
+
+  function enhanceInputs() {
+    setKeyboardOpen(false);
+    focusedInput = null;
+    const inputs = Array.from(el.answerArea.querySelectorAll('input'));
+    if (inputs.length === 0) return;
+
+    inputs.forEach((inp, idx) => {
+      const isLast = idx === inputs.length - 1;
+      const isSingleDigit = ['ans-h', 'ans-z', 'ans-e'].includes(inp.id);
+      inp.setAttribute('enterkeyhint', isLast ? 'done' : 'next');
+
+      inp.addEventListener('focus', () => {
+        focusedInput = inp;
+        // Falsches Feld nach 1. Versuch beim Antippen sofort leeren (kein Backspace-Gefummel)
+        if (inp.classList.contains('is-wrong')) {
+          inp.value = '';
+          inp.classList.remove('is-wrong');
+        }
+        if (isTouchViewport()) {
+          setKeyboardOpen(true);
+          setTimeout(() => {
+            updateKbOffset();
+            try {
+              inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            } catch (_) {}
+          }, 120);
+        }
+      });
+
+      inp.addEventListener('blur', () => {
+        setTimeout(() => {
+          const active = document.activeElement;
+          const stillInInput = active && el.answerArea.contains(active) && active.tagName === 'INPUT';
+          if (!stillInInput) {
+            setKeyboardOpen(false);
+          }
+        }, 80);
+      });
+
+      // Einstellige H/Z/E-Felder: neue Ziffer ersetzt alte & springt direkt weiter
+      if (isSingleDigit) {
+        inp.addEventListener('input', () => {
+          const digits = inp.value.replace(/\D/g, '');
+          if (digits.length > 1) {
+            inp.value = digits.slice(-1);
+          }
+          if (inp.value.length === 1) {
+            const next = inputs.slice(idx + 1).find((n) => !n.disabled);
+            if (next) next.focus();
+          }
+        });
+      }
+
+      // Enter / "Weiter" / "Fertig" auf der Tastatur
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        e.stopPropagation();
+        const next = inputs.slice(idx + 1).find((n) => !n.disabled);
+        if (next) {
+          next.focus();
+        } else {
+          inp.blur();
+          setKeyboardOpen(false);
+          if (!state.checked) checkAnswer();
+        }
+      });
+    });
   }
 
   function renderAnswerUI(q) {
@@ -657,6 +774,12 @@
       return;
     }
 
+    // Tastatur beim Prüfen schließen, damit Hinweis & Ergebnis komplett sichtbar sind
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      document.activeElement.blur();
+    }
+    setKeyboardOpen(false);
+
     state.attempts += 1;
 
     // 1. Fehler im Übungsmodus → Zweiter Versuch mit gezieltem Diagnose-Hinweis!
@@ -669,13 +792,16 @@
       el.checkBtn.textContent = 'Nochmal prüfen';
       broadcastLiveQuestion('retry', userSummary);
 
-      // Erstes falsches Feld direkt fokussieren
-      const firstWrong = fieldChecks.find((f) => !f.ok);
-      if (firstWrong) {
-        const inp = document.getElementById(firstWrong.id);
-        if (inp) {
-          inp.focus();
-          inp.select();
+      // Am Desktop direkt fokussieren; auf Touch-Geräten erst Hinweis lesen lassen
+      // (beim Antippen leert sich das falsche Feld dann automatisch!)
+      if (!isTouchViewport()) {
+        const firstWrong = fieldChecks.find((f) => !f.ok);
+        if (firstWrong) {
+          const inp = document.getElementById(firstWrong.id);
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
         }
       }
       return;
