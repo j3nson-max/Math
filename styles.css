@@ -423,17 +423,28 @@ input[type="number"],
 .geheimschrift-box {
   background: var(--bg-page);
   border-radius: var(--radius-md);
-  padding: 1.35rem 1rem;
+  padding: 1.25rem 0.9rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
+  overflow: hidden;
+  width: 100%;
+}
+
+.geheimschrift-box svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  max-height: 92px;
+  display: block;
 }
 
 .geheimschrift-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.1rem;
+  justify-content: center;
+  gap: 0.9rem;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-soft);
@@ -441,8 +452,10 @@ input[type="number"],
 
 /* Stellenwerttafel H | Z | E */
 .hze-table {
-  display: inline-grid;
-  grid-template-columns: repeat(3, 74px);
+  display: grid;
+  width: 100%;
+  max-width: 300px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -450,7 +463,8 @@ input[type="number"],
 }
 
 .hze-table.with-zahl {
-  grid-template-columns: repeat(3, 66px) 108px;
+  max-width: 390px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr);
 }
 
 .hze-head {
@@ -460,7 +474,7 @@ input[type="number"],
   font-weight: 600;
   font-size: 1rem;
   text-align: center;
-  padding: 0.45rem;
+  padding: 0.45rem 0.25rem;
   border-bottom: 1.5px solid var(--line-strong);
   border-right: 1px solid var(--line);
 }
@@ -472,8 +486,17 @@ input[type="number"],
 .hze-cell {
   display: grid;
   place-items: center;
-  padding: 0.55rem 0.35rem;
+  padding: 0.45rem 0.3rem;
   border-right: 1px solid var(--line);
+  min-width: 0;
+}
+
+.hze-cell .num-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.45rem 0.2rem;
+  font-size: 1.25rem;
 }
 
 .hze-cell:last-child {
@@ -1211,16 +1234,18 @@ input[type="number"],
   }
 
   .hze-table.with-zahl {
-    grid-template-columns: repeat(3, 54px) 90px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr);
   }
 
   .book-table {
-    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
   }
 
   .book-table .num-input {
-    width: 78px;
+    width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.2rem;
     font-size: 1.2rem;
   }
 
