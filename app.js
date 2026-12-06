@@ -884,6 +884,13 @@
     else nextQuestion();
   });
 
+  /* ---------- Service Worker (PWA Offline-Unterstützung) ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
   /* ---------- Start ---------- */
   renderHome();
   showView('home');
