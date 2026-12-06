@@ -4,18 +4,18 @@
    ========================================================================== */
 
 :root {
-  --bg-page: #faf9f6;
+  --bg-page: #fdf9fb;
   --bg-card: #ffffff;
-  --bg-soft: #f3f1ec;
-  --bg-soft-hover: #eae7df;
+  --bg-soft: #f5eef3;
+  --bg-soft-hover: #ece1ea;
 
-  --ink: #1f2937;
-  --ink-soft: #6b7280;
-  --ink-faint: #9ca3af;
+  --ink: #2b2330;
+  --ink-soft: #6b5e72;
+  --ink-faint: #9c8fa3;
 
-  --accent: #0f766e;
-  --accent-hover: #0d635c;
-  --accent-soft: #e6f5f3;
+  --accent: #b83b73;
+  --accent-hover: #9e2f61;
+  --accent-soft: #fcebf3;
 
   --ok: #15803d;
   --ok-bg: #ecfdf5;
@@ -25,15 +25,15 @@
   --err-bg: #fff1f2;
   --err-border: #fecdd3;
 
-  --warn-bg: #fffbeb;
-  --warn-ink: #92400e;
-  --warn-border: #fde68a;
+  --warn-bg: #fff8eb;
+  --warn-ink: #9a5212;
+  --warn-border: #fde1b0;
 
-  --line: #e7e5e0;
-  --line-strong: #d1d5db;
+  --line: #ece2e9;
+  --line-strong: #d8cad4;
 
-  --shadow-card: 0 6px 28px rgba(15, 23, 42, 0.05);
-  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 8px 30px rgba(90, 32, 66, 0.055);
+  --shadow-hover: 0 10px 26px rgba(90, 32, 66, 0.09);
 
   --radius-sm: 12px;
   --radius-md: 18px;
@@ -595,7 +595,7 @@ input[type="number"],
 .num-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+  box-shadow: 0 0 0 4px rgba(184, 59, 115, 0.15);
 }
 
 .num-input.is-correct {
@@ -1069,8 +1069,8 @@ input[type="number"],
 }
 
 .ex-mini-table span.hd {
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: #ede9fe;
+  color: #4c1d95;
   font-size: 0.82rem;
   border-bottom: 1px solid var(--line-strong);
 }
@@ -1134,15 +1134,15 @@ input[type="number"],
 }
 
 .book-table-head {
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: #ede9fe;
+  color: #4c1d95;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.05rem;
   text-align: center;
   padding: 0.5rem 0.4rem;
   border-bottom: 1.5px solid var(--line-strong);
-  border-right: 1px solid #bfdbfe;
+  border-right: 1px solid #ddd6fe;
 }
 
 .book-table-head:last-of-type {
