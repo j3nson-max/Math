@@ -1433,6 +1433,7 @@
     joinInput: document.getElementById('sync-join-input'),
     joinBtn: document.getElementById('sync-join-btn'),
     exitBtn: document.getElementById('live-exit-btn'),
+    refreshBtn: document.getElementById('live-refresh-btn'),
     dot: document.getElementById('live-dot'),
     statusText: document.getElementById('live-status-text'),
     step: document.getElementById('live-step'),
@@ -1453,6 +1454,13 @@
 
   let liveInputTimer = null;
   let lastLiveQuestionKey = '';
+  let lastHostStatus = 'open';
+  let lastHostSummary = '';
+
+  function currentQuestionKey(q) {
+    const step = `${state.index + 1} / ${state.questions.length}`;
+    return `${step}|${q.prompt || ''}|${q.explain || ''}`;
+  }
 
   function liveInputVal(id) {
     const inp = document.getElementById(id);
@@ -1473,9 +1481,19 @@
     if (liveInputTimer) clearTimeout(liveInputTimer);
     liveInputTimer = setTimeout(() => {
       liveInputTimer = null;
-      if (!liveHost || state.checked) return;
-      broadcastLiveQuestion('open', '');
-    }, 650);
+      if (!liveHost || state.checked || !state.questions || !state.questions[state.index]) return;
+      const q = state.questions[state.index];
+      // Winziges Input-Paket (~150 Bytes statt kompletter SVG-Grafik), nicht retained
+      liveHost.publish(
+        {
+          kind: 'input',
+          ts: Date.now(),
+          qKey: currentQuestionKey(q),
+          mathHtml: buildLiveMathHtml(q)
+        },
+        { retain: false }
+      );
+    }, 350);
   }
 
   function buildLiveMathHtml(q) {
@@ -1536,6 +1554,8 @@
   function broadcastLiveQuestion(status, userSummary) {
     if (liveInputTimer) { clearTimeout(liveInputTimer); liveInputTimer = null; }
     if (!liveHost || !state.questions || !state.questions[state.index]) return;
+    lastHostStatus = status;
+    lastHostSummary = userSummary || '';
     const q = state.questions[state.index];
     const topicObj = MatheData.TOPICS.find((t) => t.id === q.topicId);
     liveHost.publish({
@@ -1551,6 +1571,14 @@
       status,
       userSummary: userSummary || ''
     });
+  }
+
+  function broadcastCurrentHostState() {
+    if (!el.viewPractice.classList.contains('hidden')) {
+      broadcastLiveQuestion(lastHostStatus || (state.checked ? 'ok' : 'open'), lastHostSummary);
+    } else {
+      broadcastLiveHome();
+    }
   }
 
   function startLiveHost(existingCode) {
@@ -1585,14 +1613,11 @@
         const map = { connecting: 'Verbinde …', connected: 'Live verbunden', reconnecting: 'Verbinde neu …', offline: 'Aus' };
         syncEl.hostStatus.textContent = map[st] || st;
         syncEl.hostStatus.classList.toggle('ok', st === 'connected');
-      }
+      },
+      onRequestState: broadcastCurrentHostState
     });
 
-    if (!el.viewPractice.classList.contains('hidden')) {
-      broadcastLiveQuestion(state.checked ? 'ok' : 'open', '');
-    } else {
-      broadcastLiveHome();
-    }
+    broadcastCurrentHostState();
   }
 
   function stopLiveHost(clearFlag) {
@@ -1610,6 +1635,15 @@
 
   function renderLivePayload(data) {
     if (!data || !syncEl.prompt) return;
+
+    if (data.kind === 'input') {
+      if (data.qKey && data.qKey === lastLiveQuestionKey) {
+        syncEl.math.innerHTML = data.mathHtml || '';
+      } else if (liveViewer && liveViewer.requestState) {
+        liveViewer.requestState();
+      }
+      return;
+    }
 
     if (data.kind === 'home') {
       lastLiveQuestionKey = '';
@@ -1742,6 +1776,13 @@
     });
   }
   if (syncEl.exitBtn) syncEl.exitBtn.addEventListener('click', stopLiveViewer);
+  if (syncEl.refreshBtn) {
+    syncEl.refreshBtn.addEventListener('click', () => {
+      if (liveViewer && liveViewer.requestState) {
+        liveViewer.requestState();
+      }
+    });
+  }
   if (syncEl.solutionBtn) {
     syncEl.solutionBtn.addEventListener('click', () => {
       const isHidden = syncEl.solutionBox.classList.toggle('hidden');
