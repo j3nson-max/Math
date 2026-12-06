@@ -406,7 +406,7 @@
 
     if (q.type === 'hze_input') {
       el.answerArea.innerHTML = `
-        <div style="display:flex;justify-content:center;">
+        <div style="display:flex;justify-content:center;width:100%;">
           <div class="hze-table with-zahl">
             <div class="hze-head">H</div>
             <div class="hze-head">Z</div>
