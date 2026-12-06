@@ -775,9 +775,54 @@
     showView('summary');
   }
 
+  /* ---------- Versteckter Elternbereich (5× auf das „3“-Logo tippen) ---------- */
+
+  const parentModal = document.getElementById('parent-modal');
+  const parentCancelBtn = document.getElementById('parent-cancel-btn');
+  const parentResetBtn = document.getElementById('parent-reset-btn');
+  let logoTapCount = 0;
+  let logoTapTimer = null;
+
+  function openParentModal() {
+    if (parentModal) parentModal.classList.remove('hidden');
+  }
+
+  function closeParentModal() {
+    if (parentModal) parentModal.classList.add('hidden');
+  }
+
+  function resetAllProgress() {
+    state.progress = { totalStars: 0, topics: {}, reviewQueue: [] };
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
+    saveProgress();
+    closeParentModal();
+    renderHome();
+    showView('home');
+  }
+
+  if (parentCancelBtn) parentCancelBtn.addEventListener('click', closeParentModal);
+  if (parentResetBtn) parentResetBtn.addEventListener('click', resetAllProgress);
+  if (parentModal) {
+    parentModal.addEventListener('click', (e) => {
+      if (e.target === parentModal) closeParentModal();
+    });
+  }
+
   /* ---------- Event-Listener ---------- */
 
   el.homeBtn.addEventListener('click', () => {
+    logoTapCount += 1;
+    clearTimeout(logoTapTimer);
+    if (logoTapCount >= 5) {
+      logoTapCount = 0;
+      openParentModal();
+      return;
+    }
+    logoTapTimer = setTimeout(() => {
+      logoTapCount = 0;
+    }, 2500);
     renderHome();
     showView('home');
   });
