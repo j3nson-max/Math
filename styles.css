@@ -450,6 +450,93 @@ input[type="number"],
   color: var(--ink-soft);
 }
 
+/* Tausenderfeld (Punktebild mit Abdeckwinkel) */
+.tausenderfeld-box {
+  background: var(--bg-page);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.tausenderfeld-box svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  display: block;
+}
+
+/* Tausendertafel (10x10 Ausschnitt wie AH S. 14) */
+.tafel-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0.25rem 0;
+}
+
+.tafel-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: 100%;
+  max-width: 330px;
+  aspect-ratio: 1 / 1;
+  border: 2px solid #64748b;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.tafel-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  user-select: none;
+}
+
+.tafel-cell:nth-child(10n) {
+  border-right: none;
+}
+
+.tafel-cell:nth-child(n + 91) {
+  border-bottom: none;
+}
+
+.tafel-cell.corner {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.tafel-cell.target {
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tafel-cell.target.c-red { background: #dc2626; }
+.tafel-cell.target.c-blue { background: #2563eb; }
+.tafel-cell.target.c-green { background: #16a34a; }
+.tafel-cell.target.c-amber { background: #d97706; }
+
+@media (max-width: 420px) {
+  .tafel-grid { max-width: 286px; }
+  .tafel-cell.corner { font-size: 0.6rem; }
+}
+
 /* Stellenwerttafel H | Z | E */
 .hze-table {
   display: grid;
@@ -1960,13 +2047,18 @@ body.kb-open .question-visual {
   margin-bottom: 0.65rem;
 }
 
-body.kb-open .geheimschrift-box {
+body.kb-open .geheimschrift-box,
+body.kb-open .tausenderfeld-box {
   padding: 0.65rem 0.75rem;
   gap: 0.35rem;
 }
 
 body.kb-open .geheimschrift-box svg {
   max-height: 68px;
+}
+
+body.kb-open .tafel-grid {
+  max-width: 240px;
 }
 
 body.kb-open .numberline-wrap {
@@ -2262,6 +2354,7 @@ body.kb-open #question-ref {
   }
 
   .print-visual .geheimschrift-box,
+  .print-visual .tausenderfeld-box,
   .print-visual .story-card,
   .print-visual .steckbrief-frame {
     padding: 4pt;
@@ -2270,6 +2363,15 @@ body.kb-open #question-ref {
     border: 1px solid #dddddd;
     background: #ffffff;
     font-size: 9pt;
+  }
+
+  .print-visual .tafel-grid {
+    max-width: 155pt;
+    box-shadow: none;
+  }
+
+  .print-visual .tafel-cell.corner {
+    font-size: 6pt;
   }
 
   .print-visual .school-table {
