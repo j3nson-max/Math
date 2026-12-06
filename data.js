@@ -779,17 +779,177 @@
   ];
 
   function genZahlenraetsel() {
-    const r = pick(RIDDLES);
+    const mode = pick(['curated', 'mitte', 'bereich_einer', 'gleich_ze', 'tafel', 'hze_kette']);
+
+    if (mode === 'curated') {
+      const r = pick(RIDDLES);
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: r.hint,
+        visualHtml: `<div class="story-card">${r.text}</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: r.answer,
+        explain: r.explain
+      };
+    }
+
+    if (mode === 'mitte') {
+      const isHundred = Math.random() < 0.5;
+      if (isHundred) {
+        const a = randInt(1, 8) * 100;
+        const b = a + 100;
+        const ans = a + 50;
+        return {
+          topicId: 'zahlenraetsel',
+          tag: 'Zahlenrätsel',
+          prompt: 'Löse das Zahlenrätsel.',
+          hint: `Die Mitte zwischen 0 und 100 ist 50. Was liegt genau zwischen ${a} und ${b}?`,
+          visualHtml: `<div class="story-card">Meine Zahl liegt genau in der Mitte zwischen ${a} und ${b}.</div>`,
+          type: 'single_number',
+          unit: '',
+          expected: ans,
+          explain: `Genau in der Mitte zwischen ${a} und ${b} liegt ${ans}.`
+        };
+      }
+      const a = randInt(11, 98) * 10;
+      const b = a + 10;
+      const ans = a + 5;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Die Mitte zwischen 0 und 10 ist 5. Was liegt genau zwischen ${a} und ${b}?`,
+        visualHtml: `<div class="story-card">Meine Zahl liegt genau in der Mitte zwischen ${a} und ${b}.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `Genau in der Mitte zwischen ${a} und ${b} liegt ${ans}.`
+      };
+    }
+
+    if (mode === 'bereich_einer') {
+      const base = randInt(12, 95) * 10;
+      const e = randInt(1, 9);
+      const ans = base + e;
+      const low = base;
+      const high = base + 10 + Math.max(0, e - 2);
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Suche alle Zahlen zwischen ${low} und ${high}, die hinten die Ziffer ${e} haben.`,
+        visualHtml: `<div class="story-card">Meine Zahl liegt zwischen ${low} und ${high}. Der Einer ist ${e}.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `Zwischen ${low} und ${high} endet nur ${ans} auf ${e}.`
+      };
+    }
+
+    if (mode === 'gleich_ze') {
+      const h = randInt(1, 9);
+      const z = randInt(1, 9);
+      const low = h * 100 + z * 10;
+      const high = low + 10;
+      const ans = h * 100 + z * 10 + z;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Alle Zahlen zwischen ${low} und ${high} haben den Zehner ${z}. Dann ist der Einer auch ${z}!`,
+        visualHtml: `<div class="story-card">Die gesuchte Zahl liegt zwischen ${low} und ${high}. Zehner und Einer sind gleich.</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `Hunderter = ${h}, Zehner = ${z}, Einer = ${z} → ${ans}.`
+      };
+    }
+
+    if (mode === 'tafel') {
+      const dir = pick(['links', 'rechts', 'ueber', 'unter']);
+      if (dir === 'links') {
+        const steps = randInt(2, 6);
+        const start = randInt(1, 9) * 100 + randInt(1, 8) * 10 + randInt(steps + 1, 9);
+        const ans = start - steps;
+        return {
+          topicId: 'zahlenraetsel',
+          tag: 'Zahlenrätsel',
+          prompt: 'Löse das Zahlenrätsel.',
+          hint: `Ein Feld links auf der Tausendertafel bedeutet − 1, also rechne − ${steps}.`,
+          visualHtml: `<div class="story-card">Tausendertafel: Welche Zahl steht ${steps} Felder links von ${start}?</div>`,
+          type: 'single_number',
+          unit: '',
+          expected: ans,
+          explain: `${start} − ${steps} = ${ans}.`
+        };
+      }
+      if (dir === 'rechts') {
+        const steps = randInt(2, 6);
+        const start = randInt(1, 9) * 100 + randInt(1, 8) * 10 + randInt(1, 9 - steps);
+        const ans = start + steps;
+        return {
+          topicId: 'zahlenraetsel',
+          tag: 'Zahlenrätsel',
+          prompt: 'Löse das Zahlenrätsel.',
+          hint: `Ein Feld rechts auf der Tausendertafel bedeutet + 1, also rechne + ${steps}.`,
+          visualHtml: `<div class="story-card">Tausendertafel: Welche Zahl steht ${steps} Felder rechts von ${start}?</div>`,
+          type: 'single_number',
+          unit: '',
+          expected: ans,
+          explain: `${start} + ${steps} = ${ans}.`
+        };
+      }
+      if (dir === 'ueber') {
+        const steps = randInt(1, 5);
+        const start = randInt(1, 9) * 100 + randInt(steps, 9) * 10 + randInt(1, 9);
+        const ans = start - steps * 10;
+        return {
+          topicId: 'zahlenraetsel',
+          tag: 'Zahlenrätsel',
+          prompt: 'Löse das Zahlenrätsel.',
+          hint: `Ein Feld nach oben bedeutet − 10, also ${steps} Felder = − ${steps * 10}.`,
+          visualHtml: `<div class="story-card">Tausendertafel: Welche Zahl steht ${steps} ${steps === 1 ? 'Feld' : 'Felder'} über ${start}?</div>`,
+          type: 'single_number',
+          unit: '',
+          expected: ans,
+          explain: `${start} − ${steps * 10} = ${ans}.`
+        };
+      }
+      const steps = randInt(1, 5);
+      const start = randInt(1, 8) * 100 + randInt(0, 9 - steps) * 10 + randInt(1, 9);
+      const ans = start + steps * 10;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Zahlenrätsel',
+        prompt: 'Löse das Zahlenrätsel.',
+        hint: `Ein Feld nach unten bedeutet + 10, also ${steps} Felder = + ${steps * 10}.`,
+        visualHtml: `<div class="story-card">Tausendertafel: Welche Zahl steht ${steps} ${steps === 1 ? 'Feld' : 'Felder'} unter ${start}?</div>`,
+        type: 'single_number',
+        unit: '',
+        expected: ans,
+        explain: `${start} + ${steps * 10} = ${ans}.`
+      };
+    }
+
+    // H/Z/E-Kettenrätsel
+    const step = pick([1, 2]);
+    const e = randInt(1, 9 - 2 * step);
+    const z = e + step;
+    const h = z + step;
+    const ans = h * 100 + z * 10 + e;
     return {
       topicId: 'zahlenraetsel',
       tag: 'Zahlenrätsel',
       prompt: 'Löse das Zahlenrätsel.',
-      hint: r.hint,
-      visualHtml: `<div class="story-card">${r.text}</div>`,
+      hint: `Starte hinten beim Einer (${e}): Zehner = ${e} + ${step}, Hunderter = Zehner + ${step}.`,
+      visualHtml: `<div class="story-card">Bei meiner Zahl ist der Hunderter um ${step} größer als der Zehner und der Zehner um ${step} größer als der Einer. Der Einer ist ${e}.</div>`,
       type: 'single_number',
       unit: '',
-      expected: r.answer,
-      explain: r.explain
+      expected: ans,
+      explain: `E = ${e}, Z = ${z}, H = ${h} → ${ans}.`
     };
   }
 
@@ -883,8 +1043,8 @@
 
   function genSachaufgaben(forceTricky) {
     const mode = forceTricky
-      ? pick(['story', 'div_rest'])
-      : pick(['story', 'story', 'geld_zaehlen', 'ergaenzen', 'div_rest']);
+      ? pick(['story', 'story_gen', 'div_rest'])
+      : pick(['story', 'story_gen', 'geld_zaehlen', 'ergaenzen', 'div_rest']);
 
     if (mode === 'story') {
       const p = pick(WORD_PROBLEMS);
@@ -901,21 +1061,97 @@
       };
     }
 
-    if (mode === 'geld_zaehlen') {
-      const sets = [
-        { bills: [200, 200, 100, 50], coins: [] },
-        { bills: [200, 200, 20, 20, 20], coins: [2, 2, 2, 2] },
-        { bills: [200, 100, 50, 20, 10, 5], coins: [2, 1] },
-        { bills: [100, 100, 50, 20, 5], coins: [2, 2, 1] },
-        { bills: [200, 50, 50, 10, 10], coins: [2, 1, 1] }
+    if (mode === 'story_gen') {
+      const names = ['Mia', 'Ben', 'Lina', 'Noah', 'Emma', 'Paul', 'Hannah', 'Jonas'];
+      const items = [
+        ['ein Fahrrad', 280, 420],
+        ['einen Roller', 120, 210],
+        ['eine Gitarre', 160, 260],
+        ['ein Skateboard', 45, 95],
+        ['einen Schulranzen', 110, 190]
       ];
-      const s = pick(sets);
+      const kind = pick(['sparen', 'rueckgeld', 'einkauf']);
+      const name = pick(names);
+
+      if (kind === 'sparen') {
+        const [item, minP, maxP] = pick(items);
+        const price = randInt(Math.floor(minP / 10), Math.floor(maxP / 10)) * 10;
+        const saved = randInt(Math.floor(price / 20), Math.floor((price - 30) / 10)) * 10;
+        const diff = price - saved;
+        return {
+          topicId: 'sachaufgaben',
+          tag: 'Sachaufgabe mit Geld',
+          prompt: 'Löse die Sachaufgabe.',
+          hint: `Ergänze von ${saved} € bis ${price} €.`,
+          visualHtml: `<div class="story-card">${name} hat ${saved} € gespart und möchte ${item} für ${price} € kaufen. Wie viel Euro muss ${name} noch sparen?</div>`,
+          type: 'single_number',
+          unit: '€',
+          expected: diff,
+          explain: `L: ${price} € − ${saved} € = ${diff} €. A: ${name} muss noch ${diff} € sparen.`
+        };
+      }
+
+      if (kind === 'rueckgeld') {
+        const paid = pick([100, 200, 300, 400, 500]);
+        const cost = paid - randInt(3, 18) * 5;
+        const change = paid - cost;
+        return {
+          topicId: 'sachaufgaben',
+          tag: 'Sachaufgabe mit Geld',
+          prompt: 'Löse die Sachaufgabe.',
+          hint: `Rechne von ${cost} € bis ${paid} €.`,
+          visualHtml: `<div class="story-card">Familie Becker kauft ein Geschenk für ${cost} € und bezahlt mit ${paid} €. Wie viel Euro gibt es zurück?</div>`,
+          type: 'single_number',
+          unit: '€',
+          expected: change,
+          explain: `L: ${paid} € − ${cost} € = ${change} €. A: Es gibt ${change} € zurück.`
+        };
+      }
+
+      const budget = randInt(30, 80);
+      const a = randInt(8, Math.floor(budget / 2) - 2);
+      const b = randInt(5, Math.floor(budget / 2) - 2);
+      const rest = budget - (a + b);
+      return {
+        topicId: 'sachaufgaben',
+        tag: 'Sachaufgabe mit Geld',
+        prompt: 'Löse die Sachaufgabe.',
+        hint: `Zähle zuerst ${a} € + ${b} € zusammen und ziehe das von ${budget} € ab.`,
+        visualHtml: `<div class="story-card">${name} hat ${budget} € dabei und kauft ein Buch für ${a} € und ein Spiel für ${b} €. Wie viel Euro bleiben übrig?</div>`,
+        type: 'single_number',
+        unit: '€',
+        expected: rest,
+        explain: `L: ${a} € + ${b} € = ${a + b} €; ${budget} € − ${a + b} € = ${rest} €. A: Es bleiben ${rest} € übrig.`
+      };
+    }
+
+    if (mode === 'geld_zaehlen') {
+      const bills = [];
+      const coins = [];
+      const n200 = randInt(0, 2);
+      const n100 = randInt(0, 2);
+      const n50 = randInt(0, 2);
+      const n20 = randInt(0, 2);
+      const n10 = randInt(0, 2);
+      const n5 = randInt(0, 1);
+      for (let i = 0; i < n200; i++) bills.push(200);
+      for (let i = 0; i < n100; i++) bills.push(100);
+      for (let i = 0; i < n50; i++) bills.push(50);
+      for (let i = 0; i < n20; i++) bills.push(20);
+      for (let i = 0; i < n10; i++) bills.push(10);
+      for (let i = 0; i < n5; i++) bills.push(5);
+      if (bills.length === 0) bills.push(100, 50);
+      const n2 = randInt(0, 3);
+      const n1 = randInt(0, 2);
+      for (let i = 0; i < n2; i++) coins.push(2);
+      for (let i = 0; i < n1; i++) coins.push(1);
+
       const total =
-        s.bills.reduce((a, b) => a + b, 0) + s.coins.reduce((a, b) => a + b, 0);
+        bills.reduce((a, b) => a + b, 0) + coins.reduce((a, b) => a + b, 0);
       const tray = `
         <div class="money-tray" style="justify-content:center;margin-top:0;">
-          ${s.bills.map((b) => `<span class="money-bill bill-${b}">${b} €</span>`).join('')}
-          ${s.coins.map((c) => `<span class="money-coin">${c} €</span>`).join('')}
+          ${bills.map((b) => `<span class="money-bill bill-${b}">${b} €</span>`).join('')}
+          ${coins.map((c) => `<span class="money-coin">${c} €</span>`).join('')}
         </div>
       `;
       return {
@@ -927,16 +1163,21 @@
         type: 'single_number',
         unit: '€',
         expected: total,
-        explain: `Alle Scheine (${s.bills.join(' + ')}) und Münzen (${s.coins.length ? s.coins.join(' + ') : '0'}) ergeben ${total} €.`
+        explain: `Alle Scheine (${bills.join(' + ')}) und Münzen (${coins.length ? coins.join(' + ') : '0'}) ergeben ${total} €.`
       };
     }
 
     if (mode === 'ergaenzen') {
-      const pairs = [
-        [210, 300], [340, 400], [460, 500], [650, 700], [370, 400],
-        [240, 1000], [760, 1000], [740, 1000], [260, 1000], [840, 900]
-      ];
-      const [start, goal] = pick(pairs);
+      const toThousand = Math.random() < 0.45;
+      let start, goal;
+      if (toThousand) {
+        goal = 1000;
+        start = randInt(11, 95) * 10;
+      } else {
+        const h = randInt(2, 9);
+        goal = h * 100;
+        start = (h - 1) * 100 + randInt(1, 9) * 10;
+      }
       const diff = goal - start;
       return {
         topicId: 'sachaufgaben',
@@ -1329,9 +1570,18 @@
       return focusOrder.map((id) => generateQuestion(id, true));
     }
 
+    const TOPIC_COUNT = 50;
     const list = [];
-    for (let i = 0; i < 8; i++) {
-      list.push(generateQuestion(modeId, i % 3 === 2));
+    const seen = new Set();
+    let guard = 0;
+    while (list.length < TOPIC_COUNT && guard < 400) {
+      guard += 1;
+      const q = generateQuestion(modeId, list.length % 3 === 2);
+      const sig = `${q.tag}|${q.inlinePrefix || ''}|${q.expr || ''}|${q.center || ''}|${JSON.stringify(q.expected)}|${q.visualHtml || ''}`;
+      if (!seen.has(sig) || guard > 280) {
+        seen.add(sig);
+        list.push(q);
+      }
     }
     return list;
   }
