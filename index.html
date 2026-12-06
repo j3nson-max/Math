@@ -115,24 +115,89 @@
         </div>
       </div>
     </section>
+    <!-- ================= LIVE-MITLESEN (ELTERN / TESLA) ================= -->
+    <section id="view-live" class="practice-shell hidden" aria-label="Live-Mitlesen">
+      <div class="focus-bar">
+        <button type="button" id="live-exit-btn" class="btn btn-quiet back-btn">← Beenden</button>
+        <div class="live-pill">
+          <span id="live-dot" class="live-dot"></span>
+          <span id="live-status-text">Verbinde …</span>
+        </div>
+        <span id="live-step" class="focus-step num"></span>
+        <button type="button" id="car-mode-toggle-live" class="icon-btn icon-text-btn" aria-pressed="true" aria-label="Großansicht an oder aus" title="Großansicht">
+          A+
+        </button>
+      </div>
+
+      <article class="question-card">
+        <h2 id="live-prompt" class="question-prompt">Warte auf Aufgabe vom Tablet …</h2>
+        <div id="live-visual" class="question-visual"></div>
+        <div id="live-math" class="live-math"></div>
+        <div id="live-child-status" class="live-child-status hidden"></div>
+
+        <div id="live-solution-box" class="hint-box hidden" style="margin-top:1.1rem;margin-bottom:0;"></div>
+
+        <div class="action-row">
+          <button type="button" id="live-solution-btn" class="btn btn-quiet hidden">Musterlösung anzeigen</button>
+          <span id="live-topic-label" class="focus-step"></span>
+        </div>
+      </article>
+      <p id="live-ref" class="question-ref"></p>
+    </section>
   </main>
 
   <!-- Verstecktes Eltern-Menü (5× auf das „3“-Logo tippen) -->
   <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
-    <div class="modal-card">
+    <div class="modal-card modal-card-wide">
       <h2 id="parent-modal-title">Elternbereich</h2>
-      <p>
-        Alle Sterne, gelösten Aufgaben pro Thema und die Wiederholungskiste
-        werden auf <strong>0</strong> zurückgesetzt.
-      </p>
-      <div class="modal-actions">
-        <button type="button" id="parent-cancel-btn" class="btn btn-secondary">Abbrechen</button>
+
+      <div class="modal-section">
+        <h3>Live-Mitlesen (Tablet ↔ Tesla)</h3>
+        <p class="modal-sub">
+          Auf dem Tablet <strong>Teilen</strong> starten und im Tesla den Code eingeben (oder Link als Lesezeichen speichern).
+        </p>
+
+        <div id="sync-host-off">
+          <button type="button" id="sync-start-host-btn" class="btn btn-primary" style="width:100%;">
+            Live-Teilen auf diesem Gerät starten
+          </button>
+        </div>
+
+        <div id="sync-host-on" class="sync-box hidden">
+          <div class="sync-code-row">
+            <span>Code:</span>
+            <strong id="sync-code-display" class="num">---</strong>
+            <span id="sync-host-status" class="sync-badge">Verbinde …</span>
+          </div>
+          <div id="sync-url-display" class="sync-url"></div>
+          <div class="modal-actions" style="margin-top:0.75rem;">
+            <button type="button" id="sync-copy-url-btn" class="btn btn-secondary">Link kopieren</button>
+            <button type="button" id="sync-stop-host-btn" class="btn btn-quiet">Teilen stoppen</button>
+          </div>
+        </div>
+
+        <div class="sync-join-row">
+          <input id="sync-join-input" class="num-input md" type="text" inputmode="numeric" placeholder="Code" aria-label="Live-Code eingeben" />
+          <button type="button" id="sync-join-btn" class="btn btn-secondary">Im Tesla zuschauen</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Neustart</h3>
+        <p class="modal-sub">
+          Setzt alle Sterne, gelösten Aufgaben und die Wiederholungskiste auf <strong>0</strong> zurück.
+        </p>
         <button type="button" id="parent-reset-btn" class="btn btn-danger">Alles auf 0 setzen</button>
+      </div>
+
+      <div class="modal-actions" style="margin-top:1rem;">
+        <button type="button" id="parent-cancel-btn" class="btn btn-quiet">Schließen</button>
       </div>
     </div>
   </div>
 
   <script src="data.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
