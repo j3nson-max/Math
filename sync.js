@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Mathe-Trainer Klasse 3 — Live-Sync über MQTT 3.1.1 auf WSS Port 443
-   Fest auf wss://mqtt.eclipseprojects.io:443/mqtt (kein Broker-Auseinanderlaufen),
+   Mathe-Trainer Klasse 3 — Live-Sync über MQTT 3.1.1 over WSS
+   Primär: wss://broker.emqx.io:8084/mqtt · Fallback: wss://broker.hivemq.com:8884/mqtt
+   (deterministische Reihenfolge, sodass Host & Zuschauer denselben Broker nutzen),
    mit 18s-PING-Heartbeat, bidirektionalem request_state-Sync, 35s-Auto-Refresh
    und Screen Wake Lock für dauerhaften Betrieb auf Fire TV Stick & Tablets.
    ========================================================================== */
@@ -8,7 +9,10 @@
 (function (global) {
   'use strict';
 
-  const BROKER_URL = 'wss://mqtt.eclipseprojects.io:443/mqtt';
+  const BROKER_URLS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
+  ];
   const TOPIC_PREFIX = 'mathe-kl3-live-v3/';
   const KEEPALIVE_SEC = 25;
   const PING_INTERVAL_MS = 18000;
@@ -148,6 +152,8 @@
     let closedByUser = false;
     let ws = null;
     let isConnected = false;
+    let brokerIdx = 0;
+    let brokerFailures = 0;
     let consecutiveFailures = 0;
     let packetId = 1;
     let rxBuffer = new Uint8Array(0);
@@ -256,6 +262,7 @@
         if (body.length >= 2 && body[1] === 0) {
           isConnected = true;
           consecutiveFailures = 0;
+          brokerFailures = 0;
           onStatus('connected');
           startHeartbeat();
 
@@ -322,7 +329,12 @@
       onStatus('reconnecting');
 
       consecutiveFailures += 1;
-      const delay = Math.min(5000, 1200 + consecutiveFailures * 1000);
+      brokerFailures += 1;
+      if (brokerFailures >= 2 && BROKER_URLS.length > 1) {
+        brokerIdx = (brokerIdx + 1) % BROKER_URLS.length;
+        brokerFailures = 0;
+      }
+      const delay = Math.min(5000, 1200 + consecutiveFailures * 800);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         if (!closedByUser) connect();
@@ -345,10 +357,12 @@
       rxBuffer = new Uint8Array(0);
       onStatus(consecutiveFailures > 0 ? 'reconnecting' : 'connecting');
 
-      const cid = `mkl3_${role}_${code}_${Math.random().toString(36).slice(2, 8)}`;
+      const brokerUrl = BROKER_URLS[brokerIdx];
+      const roleTag = role === 'host' ? 'h' : 'v';
+      const cid = `m3_${roleTag}_${code}_${Math.random().toString(36).slice(2, 6)}`;
 
       try {
-        ws = new WebSocket(BROKER_URL, 'mqtt');
+        ws = new WebSocket(brokerUrl, 'mqtt');
         ws.binaryType = 'arraybuffer';
       } catch (_) {
         scheduleReconnect();
