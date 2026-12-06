@@ -1503,6 +1503,20 @@ body.car-mode .topic-desc {
   font-size: 1.08rem;
 }
 
+/* Dezente Buch-/Arbeitsheft-Referenz unter der Aufgabenkarte */
+.question-ref {
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+body.car-mode .question-ref {
+  font-size: 1.05rem;
+}
+
+
 
 
 
