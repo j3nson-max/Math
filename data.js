@@ -2009,14 +2009,6 @@
       return list;
     }
 
-    if (modeId === 'stolpersteine') {
-      const focusOrder = [
-        'steckbriefe', 'zahlenstrahl', 'nachbarzahlen', 'runden',
-        'quersumme', 'sachaufgaben', 'steckbriefe', 'runden'
-      ];
-      return focusOrder.map((id) => pickUniqueQuestion(id, true, blocked));
-    }
-
     const TOPIC_COUNT = 50;
     const list = [];
     for (let i = 0; i < TOPIC_COUNT; i++) {
