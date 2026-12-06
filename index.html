@@ -89,9 +89,12 @@
         <div id="answer-area" class="answer-area"></div>
         <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite"></div>
 
-        <div class="action-row">
-          <button type="button" id="hint-toggle-btn" class="btn btn-quiet">? Hilfe</button>
-          <div>
+        <div id="practice-action-row" class="action-row">
+          <div class="action-left">
+            <button type="button" id="hint-toggle-btn" class="btn btn-quiet">? Hilfe</button>
+            <button type="button" id="clear-field-btn" class="btn btn-quiet hidden">↺ Leeren</button>
+          </div>
+          <div class="action-right">
             <button type="button" id="check-btn" class="btn btn-primary">Prüfen</button>
             <button type="button" id="next-btn" class="btn btn-primary hidden">Weiter →</button>
           </div>
