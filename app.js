@@ -1241,7 +1241,7 @@
     showView('live');
 
     if (syncEl.statusText) syncEl.statusText.textContent = `Verbinde (${MatheSync.formatCode(code)}) …`;
-    if (syncEl.prompt) syncEl.prompt.textContent = 'Warte auf Aufgabe vom Tablet …';
+    if (syncEl.prompt) syncEl.prompt.textContent = 'Warte auf Aufgabe …';
     if (syncEl.visual) syncEl.visual.innerHTML = '';
     if (syncEl.math) syncEl.math.innerHTML = '';
     if (syncEl.childStatus) syncEl.childStatus.classList.add('hidden');
