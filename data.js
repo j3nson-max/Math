@@ -199,7 +199,7 @@
       title: 'Steckbriefe & Stellenwerte',
       shortTitle: 'Steckbriefe',
       pages: 'Buch S. 13–15, 30 · AH S. 11–13',
-      desc: 'Geheimschrift, Stellenwerttafel (H/Z/E), vertauschte Karten & Zerlegung.',
+      desc: 'Tausenderfeld, Geheimschrift, Stellenwerttafel (H/Z/E), vertauschte Karten & Zerlegung.',
       badge: 'HZE',
       badgeBg: '#e0f2fe',
       badgeColor: '#0369a1'
@@ -249,7 +249,7 @@
       title: 'Zahlenrätsel & Tausendertafel',
       shortTitle: 'Zahlenrätsel',
       pages: 'Buch S. 16 · AH S. 14',
-      desc: 'Knifflige Rätsel rund um Hunderter, Zehner, Einer und die Tausendertafel.',
+      desc: 'Verdeckte Felder auf der Tausendertafel ablesen und knifflige Zahlenrätsel lösen.',
       badge: '?',
       badgeBg: '#e0e7ff',
       badgeColor: '#3730a3'
@@ -263,6 +263,16 @@
       badge: '€',
       badgeBg: '#ccfbf1',
       badgeColor: '#0f766e'
+    },
+    {
+      id: 'einmaleins',
+      title: 'Einmaleinstrainer',
+      shortTitle: 'Einmaleins',
+      pages: 'AH S. 27',
+      desc: 'Kleines Einmaleins (·) und Einsdurcheins (:) – auch mit 0, 1 und 10.',
+      badge: '· :',
+      badgeBg: '#fce7f3',
+      badgeColor: '#be185d'
     }
   ];
 
@@ -327,10 +337,115 @@
     `;
   }
 
+  function renderTausenderfeldSVG(n) {
+    const h = Math.floor(n / 100);
+    const z = Math.floor((n % 100) / 10);
+    const e = n % 10;
+
+    const hasPartial = z > 0 || e > 0;
+    const totalBlocks = Math.min(7, Math.max(4, h + (hasPartial ? 2 : 1)));
+    const dotStep = 6;
+    const halfGap = 3;
+    const pad = 5;
+    const blockSize = pad * 2 + 9 * dotStep + halfGap; // 67
+    const blockGap = 7;
+    const marginX = 10;
+    const marginY = 8;
+    const totalW = marginX * 2 + totalBlocks * blockSize + (totalBlocks - 1) * blockGap;
+    const totalH = marginY * 2 + blockSize;
+
+    const parts = [];
+    // Leichter hellgrauer Hintergrundstreifen wie im Buch
+    parts.push(`<rect x="2" y="2" width="${totalW - 4}" height="${totalH - 4}" rx="6" fill="#eceff3"/>`);
+
+    function colEdge(bx, c) {
+      if (c <= 0) return bx;
+      if (c >= 10) return bx + blockSize;
+      return bx + pad - 2.5 + c * dotStep + (c > 5 ? halfGap : c === 5 ? halfGap / 2 : 0);
+    }
+    function rowEdge(by, r) {
+      if (r <= 0) return by;
+      if (r >= 10) return by + blockSize;
+      return by + pad - 2.5 + r * dotStep + (r > 5 ? halfGap : r === 5 ? halfGap / 2 : 0);
+    }
+
+    for (let b = 0; b < totalBlocks; b++) {
+      const bx = marginX + b * (blockSize + blockGap);
+      const by = marginY;
+      // Weißes 100er-Feld + 5er-Hilfskreuz
+      parts.push(`<rect x="${bx}" y="${by}" width="${blockSize}" height="${blockSize}" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>`);
+      const midX = bx + blockSize / 2;
+      const midY = by + blockSize / 2;
+      parts.push(`<line x1="${midX}" y1="${by + 1}" x2="${midX}" y2="${by + blockSize - 1}" stroke="#e2e8f0" stroke-width="0.9"/>`);
+      parts.push(`<line x1="${bx + 1}" y1="${midY}" x2="${bx + blockSize - 1}" y2="${midY}" stroke="#e2e8f0" stroke-width="0.9"/>`);
+
+      // 10 x 10 Punkte
+      for (let r = 0; r < 10; r++) {
+        const cy = by + pad + r * dotStep + (r >= 5 ? halfGap : 0);
+        for (let c = 0; c < 10; c++) {
+          const cx = bx + pad + c * dotStep + (c >= 5 ? halfGap : 0);
+          const visible = b < h || (b === h && (r < z || (r === z && c < e)));
+          const fill = visible ? '#d63636' : '#8a8580';
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="2.05" fill="${fill}"${visible ? '' : ' opacity="0.6"'}/>`);
+        }
+      }
+
+      // Grauer Abdeckwinkel wie im Buch S. 14 / AH S. 12
+      if (b === h && hasPartial) {
+        const yTop = rowEdge(by, z);
+        const yBot = rowEdge(by, z + 1);
+        const xCut = colEdge(bx, e);
+        if (e > 0) {
+          parts.push(`<rect x="${xCut}" y="${yTop}" width="${bx + blockSize - xCut}" height="${yBot - yTop}" fill="rgba(71, 85, 105, 0.48)"/>`);
+          if (z + 1 < 10) {
+            parts.push(`<rect x="${bx}" y="${yBot}" width="${blockSize}" height="${by + blockSize - yBot}" fill="rgba(71, 85, 105, 0.48)"/>`);
+          }
+          // Klare Stufenlinie des Abdeckwinkels
+          parts.push(`<polyline points="${bx},${by + blockSize} ${bx},${yBot} ${xCut},${yBot} ${xCut},${yTop} ${bx + blockSize},${yTop}" fill="none" stroke="#475569" stroke-width="1.3"/>`);
+        } else {
+          parts.push(`<rect x="${bx}" y="${yTop}" width="${blockSize}" height="${by + blockSize - yTop}" fill="rgba(71, 85, 105, 0.48)"/>`);
+          parts.push(`<line x1="${bx}" y1="${yTop}" x2="${bx + blockSize}" y2="${yTop}" stroke="#475569" stroke-width="1.3"/>`);
+        }
+      } else if (b > h || (b === h && !hasPartial)) {
+        parts.push(`<rect x="${bx}" y="${by}" width="${blockSize}" height="${blockSize}" rx="2" fill="rgba(71, 85, 105, 0.48)" stroke="#475569" stroke-width="1"/>`);
+      }
+    }
+
+    return `
+      <div class="tausenderfeld-box">
+        <svg viewBox="0 0 ${totalW} ${totalH}" role="img" aria-label="Ausschnitt aus dem Tausenderfeld">
+          ${parts.join('')}
+        </svg>
+        <div class="geheimschrift-legend">
+          <span>1 volles Feld = 100 (H)</span>
+          <span>1 volle Reihe = 10 (Z)</span>
+          <span>1 Punkt = 1 (E)</span>
+        </div>
+      </div>
+    `;
+  }
+
   function genSteckbriefe(forceTricky) {
     const mode = forceTricky
-      ? pick(['vertauscht_null', 'geheimschrift', 'buendeln', 'zerlegung_null'])
-      : pick(['buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
+      ? pick(['vertauscht_null', 'geheimschrift', 'tausenderfeld', 'buendeln', 'zerlegung_null'])
+      : pick(['tausenderfeld', 'buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
+
+    if (mode === 'tausenderfeld') {
+      const h = randInt(1, 5);
+      const z = Math.random() < 0.22 ? 0 : randInt(1, 9);
+      const e = Math.random() < 0.22 ? 0 : randInt(1, 9);
+      const num = h * 100 + z * 10 + e;
+      return {
+        topicId: 'steckbriefe',
+        tag: 'Tausenderfeld',
+        prompt: 'Welche Zahl ist am Tausenderfeld dargestellt? Trage sie in die Stellenwerttafel ein.',
+        hint: 'Zähle zuerst die vollen roten Hunderterfelder (H), dann die vollen Zehnerreihen (Z) und zuletzt die einzelnen roten Punkte (E).',
+        visualHtml: renderTausenderfeldSVG(num),
+        type: 'hze_input',
+        expected: { h, z, e, zahl: num },
+        explain: `Es sind ${h} volle Hunderterfelder, ${z} volle Zehnerreihen und ${e} einzelne Punkte → ${num}.`
+      };
+    }
 
     if (mode === 'buendeln') {
       const h = randInt(1, 6);
@@ -1080,11 +1195,66 @@
     }
   ];
 
-  function genZahlenraetsel() {
-    const mode = pick([
-      'curated', 'mitte', 'bereich_einer', 'gleich_ze', 'tafel',
-      'hze_kette', 'doppelt_haelfte', 'bereich_null', 'quersumme_raetsel'
+  function renderTausendertafelHTML(baseHundred, targetNum, colorKey) {
+    const corners = new Set([
+      baseHundred + 1,
+      baseHundred + 10,
+      baseHundred + 91,
+      baseHundred + 100
     ]);
+    const cells = [];
+    for (let i = 1; i <= 100; i++) {
+      const val = baseHundred + i;
+      if (val === targetNum) {
+        cells.push(`<span class="tafel-cell target c-${colorKey}">?</span>`);
+      } else if (corners.has(val)) {
+        cells.push(`<span class="tafel-cell corner num">${val}</span>`);
+      } else {
+        cells.push('<span class="tafel-cell"></span>');
+      }
+    }
+    return `
+      <div class="tafel-wrap">
+        <div class="tafel-grid" role="img" aria-label="Ausschnitt der Tausendertafel von ${baseHundred + 1} bis ${baseHundred + 100}">
+          ${cells.join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function genZahlenraetsel(forceTricky) {
+    const mode = forceTricky
+      ? pick(['tafel_bild', 'tafel_bild', 'tafel', 'hze_kette', 'bereich_null', 'quersumme_raetsel'])
+      : pick([
+          'tafel_bild', 'tafel_bild', 'curated', 'mitte', 'bereich_einer',
+          'gleich_ze', 'tafel', 'hze_kette', 'doppelt_haelfte', 'bereich_null', 'quersumme_raetsel'
+        ]);
+
+    if (mode === 'tafel_bild') {
+      const baseHundred = Math.random() < 0.85 ? randInt(1, 9) * 100 : 0;
+      const forbidden = new Set([1, 10, 91, 100]);
+      let offset = randInt(2, 99);
+      while (forbidden.has(offset)) offset = randInt(2, 99);
+      const ans = baseHundred + offset;
+      const row = Math.floor((offset - 1) / 10) + 1; // 1..10
+      const col = ((offset - 1) % 10) + 1;           // 1..10
+      const colorKey = pick(['red', 'blue', 'green', 'amber']);
+      const rowStart = baseHundred + (row - 1) * 10 + 1;
+      return {
+        topicId: 'zahlenraetsel',
+        tag: 'Tausendertafel',
+        prompt: 'Welche Zahl ist auf der Tausendertafel verdeckt?',
+        hint: `Jede Zeile hat 10 Zahlen (nach unten + 10, nach rechts + 1). Schau zuerst auf die Eckzahlen ${baseHundred + 1} und ${baseHundred + 100}!`,
+        visualHtml: renderTausendertafelHTML(baseHundred, ans, colorKey),
+        type: 'single_number',
+        unit: '',
+        tafelBase: baseHundred,
+        tafelRow: row,
+        tafelCol: col,
+        expected: ans,
+        explain: `Das Feld liegt in Zeile ${row} (beginnt bei ${rowStart}) und Spalte ${col} → ${ans}.`
+      };
+    }
 
     if (mode === 'curated') {
       const r = pick(RIDDLES);
@@ -1688,6 +1858,153 @@
   }
 
   /* ==========================================================================
+     8. EINMALEINSTRAINER (AH S. 27 #4)
+     ========================================================================== */
+
+  function genEinmaleins(forceTricky) {
+    const mode = forceTricky
+      ? pick(['mal_spezial', 'geteil_spezial', 'mal_knifflig', 'geteil_knifflig'])
+      : pick(['mal_normal', 'mal_normal', 'geteil_normal', 'geteil_normal', 'mal_spezial', 'geteil_spezial']);
+
+    if (mode === 'mal_normal' || mode === 'mal_knifflig') {
+      let a, b;
+      if (mode === 'mal_knifflig') {
+        const pair = pick([
+          [6, 7], [7, 6], [6, 8], [8, 6], [6, 9], [9, 6],
+          [7, 8], [8, 7], [7, 9], [9, 7], [8, 9], [9, 8],
+          [7, 7], [8, 8], [9, 9], [4, 8], [8, 4], [4, 7], [7, 4]
+        ]);
+        a = pair[0];
+        b = pair[1];
+      } else {
+        a = randInt(2, 9);
+        b = randInt(2, 9);
+      }
+      const ans = a * b;
+      return {
+        topicId: 'einmaleins',
+        tag: 'Einmaleins (·)',
+        prompt: 'Rechne im Kopf.',
+        hint: `Gehe die ${b}er-Reihe ${a} Schritte hoch (oder nutze die Tauschaufgabe ${b} · ${a}).`,
+        visualHtml: '',
+        type: 'single_number',
+        inlinePrefix: `${a} · ${b} =`,
+        unit: '',
+        einmaleinsOp: 'mul',
+        einmaleinsA: a,
+        einmaleinsB: b,
+        expected: ans,
+        explain: `${a} · ${b} = ${ans}.`
+      };
+    }
+
+    if (mode === 'mal_spezial') {
+      const kind = pick(['null', 'eins', 'zehn']);
+      let a, b, hint;
+      if (kind === 'null') {
+        const other = randInt(1, 10);
+        if (Math.random() < 0.5) { a = other; b = 0; } else { a = 0; b = other; }
+        hint = 'Merke: Jede Zahl mal 0 ergibt immer 0!';
+      } else if (kind === 'eins') {
+        const other = randInt(2, 10);
+        if (Math.random() < 0.5) { a = 1; b = other; } else { a = other; b = 1; }
+        hint = 'Merke: Mal 1 bleibt die Zahl genau gleich!';
+      } else {
+        const other = randInt(2, 10);
+        if (Math.random() < 0.5) { a = other; b = 10; } else { a = 10; b = other; }
+        hint = 'Merke: Bei mal 10 hängst du einfach eine 0 hinten an!';
+      }
+      const ans = a * b;
+      return {
+        topicId: 'einmaleins',
+        tag: 'Einmaleins (·)',
+        prompt: 'Rechne im Kopf.',
+        hint,
+        visualHtml: '',
+        type: 'single_number',
+        inlinePrefix: `${a} · ${b} =`,
+        unit: '',
+        einmaleinsOp: 'mul',
+        einmaleinsA: a,
+        einmaleinsB: b,
+        expected: ans,
+        explain: `${a} · ${b} = ${ans}.`
+      };
+    }
+
+    if (mode === 'geteil_spezial') {
+      const kind = pick(['null_durch', 'durch_eins', 'durch_sich', 'durch_zehn']);
+      let dividend, div, ans, hint;
+      if (kind === 'null_durch') {
+        div = randInt(2, 10);
+        dividend = 0;
+        ans = 0;
+        hint = `Wenn du 0 an ${div} Kinder verteilst, bekommt jedes Kind 0!`;
+      } else if (kind === 'durch_eins') {
+        dividend = randInt(2, 10);
+        div = 1;
+        ans = dividend;
+        hint = 'Merke: Geteilt durch 1 verändert die Zahl nicht!';
+      } else if (kind === 'durch_sich') {
+        dividend = randInt(2, 10);
+        div = dividend;
+        ans = 1;
+        hint = `Wie oft passt die ${div} in die ${dividend}? Genau 1-mal!`;
+      } else {
+        ans = randInt(2, 10);
+        div = 10;
+        dividend = ans * 10;
+        hint = `Umkehraufgabe: ? · 10 = ${dividend}.`;
+      }
+      return {
+        topicId: 'einmaleins',
+        tag: 'Einsdurcheins (:)',
+        prompt: 'Rechne im Kopf.',
+        hint,
+        visualHtml: '',
+        type: 'single_number',
+        inlinePrefix: `${dividend} : ${div} =`,
+        unit: '',
+        einmaleinsOp: 'div',
+        einmaleinsA: dividend,
+        einmaleinsB: div,
+        expected: ans,
+        explain: `${dividend} : ${div} = ${ans}, denn ${ans} · ${div} = ${dividend}.`
+      };
+    }
+
+    // geteil_normal oder geteil_knifflig
+    let div, q;
+    if (mode === 'geteil_knifflig') {
+      const pair = pick([
+        [8, 8], [9, 9], [6, 9], [9, 6], [7, 8], [8, 7],
+        [7, 9], [9, 7], [6, 7], [7, 6], [6, 8], [8, 6], [7, 7]
+      ]);
+      div = pair[0];
+      q = pair[1];
+    } else {
+      div = randInt(2, 9);
+      q = randInt(2, 9);
+    }
+    const dividend = div * q;
+    return {
+      topicId: 'einmaleins',
+      tag: 'Einsdurcheins (:)',
+      prompt: 'Rechne im Kopf.',
+      hint: `Nutze die Umkehraufgabe: ? · ${div} = ${dividend}.`,
+      visualHtml: '',
+      type: 'single_number',
+      inlinePrefix: `${dividend} : ${div} =`,
+      unit: '',
+      einmaleinsOp: 'div',
+      einmaleinsA: dividend,
+      einmaleinsB: div,
+      expected: q,
+      explain: `${dividend} : ${div} = ${q}, denn ${q} · ${div} = ${dividend}.`
+    };
+  }
+
+  /* ==========================================================================
      Vorgerechnete Buch-Beispiele (Hilfe wie im Mathebuch)
      ========================================================================== */
 
@@ -1857,12 +2174,18 @@
       return 'Sortiere die Karten genau in der Reihenfolge H – Z – E. Probier es noch einmal!';
     }
 
-    // 2. Geheimschrift / Stellenwerttafel
+    // 2. Geheimschrift / Stellenwerttafel / Tausenderfeld / Bündeln
     if (q.type === 'hze_input') {
+      const labels =
+        q.tag === 'Tausenderfeld'
+          ? ['Hunderterfeldern', 'Zehnerreihen', 'einzelnen Punkten']
+          : q.tag === 'Bündeln'
+            ? ['Hunderterplatten', 'Zehnerstangen', 'Einerwürfeln']
+            : ['Hunderter (□)', 'Zehner (—)', 'Einer (•)'];
       const wrong = [];
-      if (input.h !== q.expected.h) wrong.push('Hunderter (□)');
-      if (input.z !== q.expected.z) wrong.push('Zehner (—)');
-      if (input.e !== q.expected.e) wrong.push('Einer (•)');
+      if (input.h !== q.expected.h) wrong.push(labels[0]);
+      if (input.z !== q.expected.z) wrong.push(labels[1]);
+      if (input.e !== q.expected.e) wrong.push(labels[2]);
       if (wrong.length === 0 && input.zahl !== q.expected.zahl) {
         return 'H, Z und E stimmen schon! Setze die drei Ziffern jetzt nur noch genau so zur Zahl zusammen.';
       }
@@ -1974,6 +2297,46 @@
       return `Überlege mit der ${div}er-Reihe: Wie oft passt die ${div} ganz hinein?`;
     }
 
+    // 10. Tausendertafel (Bild)
+    if (q.topicId === 'zahlenraetsel' && q.tag === 'Tausendertafel' && typeof q.tafelBase === 'number') {
+      const diff = Math.abs(input.val - q.expected);
+      if (diff === 10) {
+        return 'Du bist genau eine Zeile verrutscht! Jede Zeile nach unten bedeutet + 10.';
+      }
+      if (diff <= 2) {
+        return 'Ganz nah dran! Zähle die Kästchen in dieser Zeile von links noch einmal ganz genau ab.';
+      }
+      if (input.val < q.tafelBase + 1 || input.val > q.tafelBase + 100) {
+        return `Schau auf die Zahlen in den Ecken: Dieser Ausschnitt geht von ${q.tafelBase + 1} bis ${q.tafelBase + 100}!`;
+      }
+      return `Zähle zuerst die Zeile von oben (ab ${q.tafelBase + 1}, jede Zeile + 10) und dann die Kästchen nach rechts.`;
+    }
+
+    // 11. Einmaleinstrainer
+    if (q.topicId === 'einmaleins') {
+      if (q.einmaleinsOp === 'mul') {
+        if ((q.einmaleinsA === 0 || q.einmaleinsB === 0) && input.val !== 0) {
+          return 'Achtung: Jede Zahl mal 0 ergibt immer 0!';
+        }
+        if (Math.abs(input.val - q.expected) === q.einmaleinsB || Math.abs(input.val - q.expected) === q.einmaleinsA) {
+          return 'Ganz nah dran – genau einen Schritt in der Einmaleins-Reihe daneben!';
+        }
+        return `Gehe die ${q.einmaleinsB}er-Reihe Schritt für Schritt durch oder nutze die Tauschaufgabe ${q.einmaleinsB} · ${q.einmaleinsA}.`;
+      }
+      if (q.einmaleinsOp === 'div') {
+        if (q.einmaleinsA === 0 && input.val !== 0) {
+          return `Achtung: 0 geteilt durch ${q.einmaleinsB} ist immer 0!`;
+        }
+        if (q.einmaleinsA === q.einmaleinsB && input.val !== 1) {
+          return `Wie oft passt die ${q.einmaleinsB} in die ${q.einmaleinsA}? Genau 1-mal!`;
+        }
+        if (q.einmaleinsB === 1 && input.val !== q.einmaleinsA) {
+          return `Geteilt durch 1 verändert die Zahl nicht: ${q.einmaleinsA} : 1 = ${q.einmaleinsA}!`;
+        }
+        return `Nutze die Umkehraufgabe: ? · ${q.einmaleinsB} = ${q.einmaleinsA}.`;
+      }
+    }
+
     return q.hint || 'Schau noch einmal genau hin und probiere es ein zweites Mal!';
   }
 
@@ -1983,6 +2346,7 @@
 
   const BOOK_REFS = {
     'Bündeln': 'Mathebuch S. 13 · Mathe-Arbeitsheft S. 11',
+    'Tausenderfeld': 'Mathebuch S. 14 · Mathe-Arbeitsheft S. 12',
     'Stellenwerttafel': 'Mathebuch S. 14 · Mathe-Arbeitsheft S. 12',
     'Wie heißt die Zahl?': 'Mathebuch S. 13 · Mathe-Arbeitsheft S. 11',
     'Zahl zerlegen': 'Mathebuch S. 15 · Mathe-Arbeitsheft S. 13',
@@ -2000,12 +2364,15 @@
     'Quersumme berechnen': 'Mathebuch S. 21, 30 · Mathe-Arbeitsheft S. 19',
     'Quersumme des Ergebnisses': 'Mathebuch S. 21 · Mathe-Arbeitsheft S. 19',
     'Passende Zahl finden': 'Mathebuch S. 21 · Mathe-Arbeitsheft S. 19',
+    'Tausendertafel': 'Mathebuch S. 16 · Mathe-Arbeitsheft S. 14',
     'Zahlenrätsel': 'Mathebuch S. 16 · Mathe-Arbeitsheft S. 14',
     'Sachaufgabe mit Geld': 'Mathebuch S. 22, 30',
     'Sachaufgabe mit Tabelle': 'Mathe-Arbeitsheft S. 2',
     'Mit Geld rechnen': 'Mathebuch S. 22',
     'Ergänzen': 'Mathebuch S. 22',
-    'Dividieren mit Rest': 'Mathe-Arbeitsheft S. 9'
+    'Dividieren mit Rest': 'Mathe-Arbeitsheft S. 9',
+    'Einmaleins (·)': 'Mathe-Arbeitsheft S. 27',
+    'Einsdurcheins (:)': 'Mathe-Arbeitsheft S. 27'
   };
 
   WORKED_EXAMPLES['Bündeln'] = `
@@ -2017,6 +2384,37 @@
         <span>3</span><span>4</span><span>5</span>
       </div>
       <div style="margin-top:0.25rem;">Zahl: <strong>345</strong></div>
+    </div>`;
+
+  WORKED_EXAMPLES['Tausenderfeld'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiel aus dem Buch (S. 14)</div>
+      <div class="ex-row">3 volle 100er-Felder · 4 volle Reihen · 7 Punkte</div>
+      <div class="ex-mini-table">
+        <span class="hd">H</span><span class="hd">Z</span><span class="hd">E</span>
+        <span>3</span><span>4</span><span>7</span>
+      </div>
+      <div style="margin-top:0.25rem;">Zahl: <strong>347</strong></div>
+    </div>`;
+
+  WORKED_EXAMPLES['Tausendertafel'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiel aus dem Arbeitsheft (S. 14)</div>
+      <div class="ex-row">Tafel 701–800: 2. Zeile, 3. Spalte</div>
+      <div class="ex-row">1. Zeile = 701…710 · 2. Zeile = 711, 712, <strong>713</strong></div>
+    </div>`;
+
+  WORKED_EXAMPLES['Einmaleins (·)'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiele aus dem Arbeitsheft (S. 27)</div>
+      <div class="ex-row">5 · 9 = <strong>45</strong> · 4 · 0 = <strong>0</strong> · 1 · 8 = <strong>8</strong></div>
+    </div>`;
+
+  WORKED_EXAMPLES['Einsdurcheins (:)'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiele aus dem Arbeitsheft (S. 27)</div>
+      <div class="ex-row">64 : 8 = <strong>8</strong> (denn 8 · 8 = 64)</div>
+      <div class="ex-row">0 : 8 = <strong>0</strong> · 8 : 1 = <strong>8</strong> · 9 : 9 = <strong>1</strong></div>
     </div>`;
 
   WORKED_EXAMPLES['In Schritten zählen'] = `
@@ -2040,8 +2438,9 @@
       case 'nachbarzahlen': q = genNachbarzahlen(forceTricky); break;
       case 'runden':        q = genRunden(forceTricky); break;
       case 'quersumme':     q = genQuersumme(forceTricky); break;
-      case 'zahlenraetsel': q = genZahlenraetsel(); break;
+      case 'zahlenraetsel': q = genZahlenraetsel(forceTricky); break;
       case 'sachaufgaben':  q = genSachaufgaben(forceTricky); break;
+      case 'einmaleins':    q = genEinmaleins(forceTricky); break;
       default:              q = genSteckbriefe(false);
     }
     return attachExample(q);
@@ -2194,6 +2593,34 @@
       const m = String(q.expr).match(/(\d+)\s*:\s*(\d+)/);
       if (m) {
         return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Gehe die <strong>${m[2]}er-Reihe</strong> durch: Welche Zahl aus der ${m[2]}er-Reihe liegt am nächsten unter <strong class="num">${m[1]}</strong>? Der Abstand bis ${m[1]} ist der Rest.</div>`;
+      }
+    }
+
+    // Tausendertafel (Bild)
+    if (q.topicId === 'zahlenraetsel' && q.tag === 'Tausendertafel' && typeof q.tafelBase === 'number') {
+      const rowStart = q.tafelBase + (q.tafelRow - 1) * 10 + 1;
+      return `<div class="hint-step2"><strong>Zwischenschritt:</strong> ① Zeile <strong>${q.tafelRow}</strong> von oben beginnt mit <strong class="num">${rowStart}</strong>. ② Zähle jetzt bis Spalte <strong>${q.tafelCol}</strong> nach rechts!</div>`;
+    }
+
+    // Einmaleinstrainer
+    if (q.topicId === 'einmaleins') {
+      if (q.einmaleinsOp === 'mul') {
+        if (q.einmaleinsA === 0 || q.einmaleinsB === 0) {
+          return '<div class="hint-step2"><strong>Zwischenschritt:</strong> Mal <strong>0</strong> ergibt immer <strong>0</strong>!</div>';
+        }
+        return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Gehe die <strong>${q.einmaleinsB}er-Reihe</strong> genau <strong>${q.einmaleinsA} Schritte</strong> hoch (oder Tauschaufgabe <strong class="num">${q.einmaleinsB} · ${q.einmaleinsA}</strong>).</div>`;
+      }
+      if (q.einmaleinsOp === 'div') {
+        if (q.einmaleinsA === 0) {
+          return '<div class="hint-step2"><strong>Zwischenschritt:</strong> <strong>0</strong> geteilt durch jede Zahl ergibt immer <strong>0</strong>!</div>';
+        }
+        if (q.einmaleinsB === 1) {
+          return `<div class="hint-step2"><strong>Zwischenschritt:</strong> Geteilt durch <strong>1</strong> bleibt die Zahl gleich (<strong class="num">${q.einmaleinsA}</strong>).</div>`;
+        }
+        if (q.einmaleinsA === q.einmaleinsB) {
+          return '<div class="hint-step2"><strong>Zwischenschritt:</strong> Eine Zahl geteilt durch sich selbst ergibt immer <strong>1</strong>!</div>';
+        }
+        return `<div class="hint-step2"><strong>Zwischenschritt (Umkehraufgabe):</strong> Welche Zahl passt? <strong class="num">? · ${q.einmaleinsB} = ${q.einmaleinsA}</strong></div>`;
       }
     }
 
