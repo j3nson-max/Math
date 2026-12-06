@@ -537,12 +537,29 @@
     }
 
     if (mode === 'vergleichen') {
-      const trickyPairs = [
-        [330, 303], [909, 990], [504, 540], [810, 801], [218, 281],
-        [487, 487], [594, 601], [704, 704], [397, 379], [620, 616],
-        [890, 980], [101, 110], [783, 738], [950, 590]
-      ];
-      let [a, b] = pick(trickyPairs);
+      let a, b;
+      const variant = pick(['swap_ze', 'swap_hz', 'close', 'equal']);
+      if (variant === 'swap_ze') {
+        const h = randInt(1, 9);
+        const z = randInt(1, 9);
+        let e = randInt(0, 9);
+        if (e === z) e = (z + 3) % 10;
+        a = h * 100 + z * 10 + e;
+        b = h * 100 + e * 10 + z;
+      } else if (variant === 'swap_hz') {
+        const h = randInt(1, 9);
+        let z = randInt(1, 9);
+        if (z === h) z = (h % 9) + 1;
+        const e = randInt(0, 9);
+        a = h * 100 + z * 10 + e;
+        b = z * 100 + h * 10 + e;
+      } else if (variant === 'equal') {
+        a = randInt(105, 995);
+        b = a;
+      } else {
+        a = randInt(110, 980);
+        b = a + pick([-10, -8, -4, -1, 1, 4, 8, 10]);
+      }
       if (Math.random() < 0.5) [a, b] = [b, a];
       const expected = a < b ? '<' : a > b ? '>' : '=';
       return {
@@ -561,17 +578,20 @@
       };
     }
 
-    // Ordnen
+    // Ordnen (prozedural generierte knifflige 5er-Gruppen)
     const desc = mode === 'ordnen_desc' ? true : Math.random() < 0.5;
-    const baseSets = [
-      [147, 174, 417, 471, 741],
-      [468, 486, 684, 846, 864],
-      [307, 337, 703, 730, 773],
-      [36, 63, 360, 603, 630],
-      [205, 250, 502, 520, 525],
-      [189, 198, 819, 891, 918]
+    const d1 = randInt(1, 3);
+    const d2 = randInt(4, 6);
+    const d3 = randInt(7, 9);
+    const pool = [
+      d1 * 100 + d2 * 10 + d3,
+      d1 * 100 + d3 * 10 + d2,
+      d2 * 100 + d1 * 10 + d3,
+      d2 * 100 + d3 * 10 + d1,
+      d3 * 100 + d1 * 10 + d2,
+      d3 * 100 + d2 * 10 + d1
     ];
-    const sortedAsc = pick(baseSets);
+    const sortedAsc = shuffle(pool).slice(0, 5).sort((x, y) => x - y);
     const expected = desc ? sortedAsc.slice().reverse() : sortedAsc.slice();
     const tiles = shuffle(sortedAsc);
 
@@ -787,21 +807,31 @@
     }
 
     if (mode === 'rechnen_qs') {
-      const tasks = [
-        { expr: '58 + 26', res: 84 },
-        { expr: '100 − 37', res: 63 },
-        { expr: '5 · 3', res: 15 },
-        { expr: '7 · 8', res: 56 },
-        { expr: '24 + 27', res: 51 },
-        { expr: '80 − 36', res: 44 },
-        { expr: '9 · 6', res: 54 },
-        { expr: '81 − 42', res: 39 },
-        { expr: '39 + 36', res: 75 },
-        { expr: '100 − 8', res: 92 },
-        { expr: '300 + 50 + 7', res: 357 }
-      ];
-      const t = pick(tasks);
-      const qs = quersumme(t.res);
+      const kind = pick(['add', 'sub', 'mul', 'hze']);
+      let expr, res;
+      if (kind === 'add') {
+        const a = randInt(15, 65);
+        const b = randInt(14, 99 - a);
+        expr = `${a} + ${b}`;
+        res = a + b;
+      } else if (kind === 'sub') {
+        const a = pick([80, 90, 100, randInt(55, 99)]);
+        const b = randInt(12, a - 11);
+        expr = `${a} − ${b}`;
+        res = a - b;
+      } else if (kind === 'mul') {
+        const a = randInt(3, 9);
+        const b = randInt(3, 9);
+        expr = `${a} · ${b}`;
+        res = a * b;
+      } else {
+        const h = randInt(1, 9) * 100;
+        const z = randInt(1, 9) * 10;
+        const e = randInt(1, 9);
+        expr = `${h} + ${z} + ${e}`;
+        res = h + z + e;
+      }
+      const qs = quersumme(res);
       return {
         topicId: 'quersumme',
         tag: 'Quersumme des Ergebnisses',
@@ -809,9 +839,9 @@
         hint: 'Rechne zuerst die Aufgabe aus und zähle dann alle Ziffern des Ergebnisses zusammen.',
         visualHtml: '',
         type: 'calc_and_qs',
-        expr: t.expr,
-        expected: { res: t.res, qs },
-        explain: `${t.expr} = ${t.res}. Qs von ${t.res}: ${String(t.res).split('').join(' + ')} = ${qs}.`
+        expr,
+        expected: { res, qs },
+        explain: `${expr} = ${res}. Qs von ${res}: ${String(res).split('').join(' + ')} = ${qs}.`
       };
     }
 
@@ -1711,35 +1741,75 @@
     return attachExample(q);
   }
 
-  function generateSimilarQuestion(orig) {
-    const expJson = JSON.stringify(orig.expected);
-    for (let i = 0; i < 25; i++) {
-      const candidate = generateQuestion(orig.topicId, i % 2 === 0);
-      if (candidate.tag === orig.tag && JSON.stringify(candidate.expected) !== expJson) {
+  function questionSignature(q) {
+    return [
+      q.topicId || '',
+      q.tag || '',
+      q.inlinePrefix || '',
+      q.inlineSuffix || '',
+      q.expr || '',
+      q.left !== undefined ? q.left : '',
+      q.right !== undefined ? q.right : '',
+      q.center !== undefined ? q.center : '',
+      q.direction || '',
+      q.targetQs !== undefined ? q.targetQs : '',
+      JSON.stringify(q.expected),
+      q.visualHtml || ''
+    ].join('|');
+  }
+
+  function pickUniqueQuestion(topicId, forceTricky, blocked) {
+    let candidate = null;
+    for (let i = 0; i < 60; i++) {
+      candidate = generateQuestion(topicId, i < 20 ? forceTricky : false);
+      const sig = questionSignature(candidate);
+      if (!blocked.has(sig)) {
+        blocked.add(sig);
         return candidate;
       }
     }
-    return generateQuestion(orig.topicId, true);
+    return candidate;
   }
 
-  function generateReviewSession(reviewItems) {
+  function generateSimilarQuestion(orig, excludeSet) {
+    const expJson = JSON.stringify(orig.expected);
+    for (let i = 0; i < 40; i++) {
+      const candidate = generateQuestion(orig.topicId, i % 2 === 0);
+      const sig = questionSignature(candidate);
+      if (
+        candidate.tag === orig.tag &&
+        JSON.stringify(candidate.expected) !== expJson &&
+        (!excludeSet || !excludeSet.has(sig))
+      ) {
+        return candidate;
+      }
+    }
+    const blocked = new Set(excludeSet || []);
+    return pickUniqueQuestion(orig.topicId, true, blocked);
+  }
+
+  function generateReviewSession(reviewItems, excludeSet) {
+    const blocked = new Set(excludeSet || []);
     return reviewItems.slice(0, 8).map((item) => {
-      const q = generateSimilarQuestion({ topicId: item.topicId, tag: item.tag, expected: null });
+      const q = generateSimilarQuestion({ topicId: item.topicId, tag: item.tag, expected: null }, blocked);
+      blocked.add(questionSignature(q));
       q.reviewKey = item.key;
       return q;
     });
   }
 
-  function generateSession(modeId, reviewItems) {
+  function generateSession(modeId, reviewItems, excludeSet) {
+    const blocked = new Set(excludeSet || []);
+
     if (modeId === 'wiederholung' && Array.isArray(reviewItems) && reviewItems.length > 0) {
-      return generateReviewSession(reviewItems);
+      return generateReviewSession(reviewItems, blocked);
     }
 
     if (modeId === 'probearbeit') {
       const list = [];
       TOPICS.forEach((t) => {
-        list.push(generateQuestion(t.id, false));
-        list.push(generateQuestion(t.id, true));
+        list.push(pickUniqueQuestion(t.id, false, blocked));
+        list.push(pickUniqueQuestion(t.id, true, blocked));
       });
       return list;
     }
@@ -1749,21 +1819,13 @@
         'steckbriefe', 'zahlenstrahl', 'nachbarzahlen', 'runden',
         'quersumme', 'sachaufgaben', 'steckbriefe', 'runden'
       ];
-      return focusOrder.map((id) => generateQuestion(id, true));
+      return focusOrder.map((id) => pickUniqueQuestion(id, true, blocked));
     }
 
     const TOPIC_COUNT = 50;
     const list = [];
-    const seen = new Set();
-    let guard = 0;
-    while (list.length < TOPIC_COUNT && guard < 400) {
-      guard += 1;
-      const q = generateQuestion(modeId, list.length % 3 === 2);
-      const sig = `${q.tag}|${q.inlinePrefix || ''}|${q.expr || ''}|${q.center || ''}|${JSON.stringify(q.expected)}|${q.visualHtml || ''}`;
-      if (!seen.has(sig) || guard > 280) {
-        seen.add(sig);
-        list.push(q);
-      }
+    for (let i = 0; i < TOPIC_COUNT; i++) {
+      list.push(pickUniqueQuestion(modeId, i % 3 === 2, blocked));
     }
     return list;
   }
@@ -1772,6 +1834,7 @@
     TOPICS,
     quersumme,
     zahlZuWort,
+    questionSignature,
     diagnoseError,
     generateSimilarQuestion,
     generateSession
