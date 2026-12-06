@@ -258,10 +258,84 @@
      1. STECKBRIEFE
      ========================================================================== */
 
+  function renderBuendelSVG(n) {
+    const h = Math.floor(n / 100);
+    const z = Math.floor((n % 100) / 10);
+    const e = n % 10;
+
+    const pSize = 36;
+    const pGap = 7;
+    const hW = h > 0 ? h * (pSize + pGap) + 10 : 0;
+    const zW = z > 0 ? z * 10 + 14 : 0;
+    const eW = e > 0 ? Math.ceil(e / 3) * 14 + 10 : 0;
+    const totalW = Math.max(140, hW + zW + eW + 24);
+    const totalH = 68;
+    let parts = [];
+    let x = 12;
+
+    // Hunderterplatten (Holz-Optik mit 4x4 Raster)
+    for (let i = 0; i < h; i++) {
+      parts.push(`<rect x="${x}" y="15" width="${pSize}" height="${pSize}" rx="3" fill="#f3dfc1" stroke="#9a6b39" stroke-width="1.8"/>`);
+      for (let g = 1; g <= 3; g++) {
+        const d = (pSize / 4) * g;
+        parts.push(`<line x1="${x + d}" y1="15" x2="${x + d}" y2="${15 + pSize}" stroke="#c69c6d" stroke-width="0.9"/>`);
+        parts.push(`<line x1="${x}" y1="${15 + d}" x2="${x + pSize}" y2="${15 + d}" stroke="#c69c6d" stroke-width="0.9"/>`);
+      }
+      x += pSize + pGap;
+    }
+    if (h > 0 && (z > 0 || e > 0)) x += 10;
+
+    // Zehnerstangen
+    for (let i = 0; i < z; i++) {
+      parts.push(`<rect x="${x}" y="14" width="6.5" height="38" rx="1.5" fill="#e8c896" stroke="#9a6b39" stroke-width="1.3"/>`);
+      x += 10;
+    }
+    if (z > 0 && e > 0) x += 10;
+
+    // Einerwürfel
+    for (let i = 0; i < e; i++) {
+      const col = Math.floor(i / 3);
+      const row = i % 3;
+      const cx = x + col * 13;
+      const cy = 18 + row * 13;
+      parts.push(`<rect x="${cx}" y="${cy}" width="9" height="9" rx="1.5" fill="#f3dfc1" stroke="#9a6b39" stroke-width="1.4"/>`);
+    }
+
+    return `
+      <div class="geheimschrift-box">
+        <svg viewBox="0 0 ${totalW} ${totalH}" width="${Math.min(480, totalW * 1.15)}" height="82" role="img" aria-label="Bündel-Darstellung">
+          ${parts.join('')}
+        </svg>
+        <div class="geheimschrift-legend">
+          <span>Platte = 100 (H)</span>
+          <span>Stange = 10 (Z)</span>
+          <span>Würfel = 1 (E)</span>
+        </div>
+      </div>
+    `;
+  }
+
   function genSteckbriefe(forceTricky) {
     const mode = forceTricky
-      ? pick(['vertauscht_null', 'geheimschrift', 'zerlegung_null'])
-      : pick(['geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
+      ? pick(['vertauscht_null', 'geheimschrift', 'buendeln', 'zerlegung_null'])
+      : pick(['buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
+
+    if (mode === 'buendeln') {
+      const h = randInt(1, 5);
+      const z = Math.random() < 0.3 ? 0 : randInt(1, 6);
+      const e = Math.random() < 0.25 ? 0 : randInt(1, 8);
+      const num = h * 100 + z * 10 + e;
+      return {
+        topicId: 'steckbriefe',
+        tag: 'Bündeln',
+        prompt: 'Welche Zahl ist dargestellt? Trage sie in die Stellenwerttafel ein.',
+        hint: 'Zähle zuerst die Hunderterplatten, dann die Zehnerstangen und dann die Einerwürfel. Fehlt etwas, schreibe eine 0!',
+        visualHtml: renderBuendelSVG(num),
+        type: 'hze_input',
+        expected: { h, z, e, zahl: num },
+        explain: `Es sind ${h} Hunderterplatten, ${z} Zehnerstangen und ${e} Einerwürfel → ${num}.`
+      };
+    }
 
     if (mode === 'geheimschrift') {
       const h = randInt(1, 7);
@@ -393,8 +467,40 @@
 
   function genZahlenstrahl(forceTricky) {
     const mode = forceTricky
-      ? pick(['pfeil', 'ordnen_desc'])
-      : pick(['pfeil', 'pfeil', 'vergleichen', 'ordnen']);
+      ? pick(['pfeil', 'ordnen_desc', 'schritte'])
+      : pick(['pfeil', 'pfeil', 'schritte', 'vergleichen', 'ordnen']);
+
+    if (mode === 'schritte') {
+      const stepType = pick([
+        { name: 'Einerschritten', delta: 1 },
+        { name: 'Zehnerschritten', delta: 10 },
+        { name: 'Hunderterschritten', delta: 100 }
+      ]);
+      const back = Math.random() < 0.45;
+      const d = back ? -stepType.delta : stepType.delta;
+      let start;
+      if (stepType.delta === 1) {
+        start = back ? randInt(110, 990) : randInt(105, 985);
+      } else if (stepType.delta === 10) {
+        start = back ? randInt(150, 980) : randInt(110, 940);
+      } else {
+        start = back ? randInt(505, 995) : randInt(15, 595);
+      }
+      const seq = [start, start + d, start + 2 * d, start + 3 * d];
+      return {
+        topicId: 'zahlenstrahl',
+        tag: 'In Schritten zählen',
+        prompt: `Zähle in ${stepType.name} ${back ? 'rückwärts' : 'vorwärts'}. Welche Zahl fehlt?`,
+        hint: `Immer ${back ? '−' : '+'} ${stepType.delta} rechnen!`,
+        visualHtml: '',
+        type: 'single_number',
+        inlinePrefix: `${seq[0]}, ${seq[1]},`,
+        inlineSuffix: `, ${seq[3]}`,
+        unit: '',
+        expected: seq[2],
+        explain: `In ${stepType.name} (${back ? '−' : '+'} ${stepType.delta}): ${seq.join(', ')}.`
+      };
+    }
 
     if (mode === 'pfeil') {
       const startTen = randInt(10, 95) * 10;
@@ -600,7 +706,25 @@
       };
     }
 
-    // Rückwärts-Runden (AH S. 18 #4)
+    // Rückwärts-Runden (AH S. 18 #4 — auf Zehner oder Hunderter)
+    if (Math.random() < 0.45) {
+      const targetH = randInt(2, 9) * 100;
+      const correctVal = targetH + pick([-50, -35, -12, 18, 49]);
+      const distractors = [targetH - 55, targetH + 50, targetH + 82];
+      const options = shuffle([correctVal, ...distractors]);
+      return {
+        topicId: 'runden',
+        tag: 'Welche Zahl könnte gerundet sein?',
+        prompt: 'Welche Zahl könnte Anton gerundet haben?',
+        hint: `Alle Zahlen von ${targetH - 50} bis ${targetH + 49} ergeben auf Hunderter gerundet ${targetH}.`,
+        visualHtml: `<div style="text-align:center;"><span class="book-chip">gerundet auf Hunderter: ${targetH}</span></div>`,
+        type: 'multiple_choice',
+        options: options.map(String),
+        expected: String(correctVal),
+        explain: `${correctVal} ergibt auf Hunderter gerundet ${targetH} (Bereich: ${targetH - 50} bis ${targetH + 49}).`
+      };
+    }
+
     const targetTen = randInt(22, 88) * 10;
     const correctVal = targetTen + pick([-5, -3, -1, 2, 4]);
     const distractors = [
@@ -1509,8 +1633,54 @@
      Öffentliche Factory-Funktionen
      ========================================================================== */
 
+  const BOOK_REFS = {
+    'Bündeln': 'Mathebuch S. 13 · Mathe-Arbeitsheft S. 11',
+    'Stellenwerttafel': 'Mathebuch S. 14 · Mathe-Arbeitsheft S. 12',
+    'Wie heißt die Zahl?': 'Mathebuch S. 13 · Mathe-Arbeitsheft S. 11',
+    'Zahl zerlegen': 'Mathebuch S. 15 · Mathe-Arbeitsheft S. 13',
+    'Steckbrief': 'Mathebuch S. 15, 30 · Mathe-Arbeitsheft S. 13, 27',
+    'Zahlenstrahl': 'Mathebuch S. 18, 30 · Mathe-Arbeitsheft S. 16, 27',
+    'In Schritten zählen': 'Mathebuch S. 18, 16',
+    'Zahlen vergleichen': 'Mathebuch S. 18 · Mathe-Arbeitsheft S. 16',
+    'Ordne nach der Größe': 'Mathebuch S. 18 · Mathe-Arbeitsheft S. 16',
+    'Vorgänger und Nachfolger': 'Mathebuch S. 19, 30 · Mathe-Arbeitsheft S. 17, 27',
+    'Nachbarzehner (NZ)': 'Mathebuch S. 19, 30 · Mathe-Arbeitsheft S. 17, 27',
+    'Nachbarhunderter (NH)': 'Mathebuch S. 19, 30 · Mathe-Arbeitsheft S. 17, 27',
+    'Runde auf Zehner': 'Mathebuch S. 20, 30 · Mathe-Arbeitsheft S. 18',
+    'Runde auf Hunderter': 'Mathebuch S. 20, 30 · Mathe-Arbeitsheft S. 18',
+    'Welche Zahl könnte gerundet sein?': 'Mathe-Arbeitsheft S. 18',
+    'Quersumme berechnen': 'Mathebuch S. 21, 30 · Mathe-Arbeitsheft S. 19',
+    'Quersumme des Ergebnisses': 'Mathebuch S. 21 · Mathe-Arbeitsheft S. 19',
+    'Passende Zahl finden': 'Mathebuch S. 21 · Mathe-Arbeitsheft S. 19',
+    'Zahlenrätsel': 'Mathebuch S. 16 · Mathe-Arbeitsheft S. 14',
+    'Sachaufgabe mit Geld': 'Mathebuch S. 22, 30',
+    'Sachaufgabe mit Tabelle': 'Mathe-Arbeitsheft S. 2',
+    'Mit Geld rechnen': 'Mathebuch S. 22',
+    'Ergänzen': 'Mathebuch S. 22',
+    'Dividieren mit Rest': 'Mathe-Arbeitsheft S. 9'
+  };
+
+  WORKED_EXAMPLES['Bündeln'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiel aus dem Buch</div>
+      <div class="ex-row">3 Platten · 4 Stangen · 5 Würfel</div>
+      <div class="ex-mini-table">
+        <span class="hd">H</span><span class="hd">Z</span><span class="hd">E</span>
+        <span>3</span><span>4</span><span>5</span>
+      </div>
+      <div style="margin-top:0.25rem;">Zahl: <strong>345</strong></div>
+    </div>`;
+
+  WORKED_EXAMPLES['In Schritten zählen'] = `
+    <div class="worked-example">
+      <div class="worked-example-label">Beispiel aus dem Buch</div>
+      <div class="ex-row">Zehnerschritte (+ 10): 415, 425, <strong>435</strong>, 445</div>
+      <div class="ex-row">Hunderterschritte (− 100): 909, 809, <strong>709</strong>, 609</div>
+    </div>`;
+
   function attachExample(q) {
     q.exampleHtml = WORKED_EXAMPLES[q.tag] || '';
+    q.ref = BOOK_REFS[q.tag] || '';
     return q;
   }
 
