@@ -422,6 +422,7 @@
         focusedInput.value = '';
         focusedInput.classList.remove('is-wrong');
         focusedInput.focus();
+        scheduleLiveInputBroadcast();
       }
     });
   }
@@ -443,6 +444,7 @@
         if (inp.classList.contains('is-wrong')) {
           inp.value = '';
           inp.classList.remove('is-wrong');
+          scheduleLiveInputBroadcast();
         }
         if (isTouchViewport()) {
           setKeyboardOpen(true);
@@ -478,6 +480,11 @@
           }
         });
       }
+
+      // Live-Vorschau beim Eintippen von Zahlen (entprellt) aktualisieren
+      inp.addEventListener('input', () => {
+        scheduleLiveInputBroadcast();
+      });
 
       // Enter / "Weiter" / "Fertig" auf der Tastatur
       inp.addEventListener('keydown', (e) => {
@@ -1215,15 +1222,56 @@
     return `${base}?live=${code}`;
   }
 
+  let liveInputTimer = null;
+  let lastLiveQuestionKey = '';
+
+  function liveInputVal(id) {
+    const inp = document.getElementById(id);
+    if (!inp) return '';
+    return String(inp.value || '').replace(/[^0-9,.\-]/g, '').slice(0, 8);
+  }
+
+  function liveChip(val, placeholder) {
+    const ph = placeholder || '?';
+    if (val) {
+      return `<span class="book-chip" style="border-color:var(--primary);color:var(--primary-dark);">${val}</span>`;
+    }
+    return `<span class="book-chip">${ph}</span>`;
+  }
+
+  function scheduleLiveInputBroadcast() {
+    if (!liveHost || state.checked) return;
+    if (liveInputTimer) clearTimeout(liveInputTimer);
+    liveInputTimer = setTimeout(() => {
+      liveInputTimer = null;
+      if (!liveHost || state.checked) return;
+      broadcastLiveQuestion('open', '');
+    }, 650);
+  }
+
   function buildLiveMathHtml(q) {
-    if (q.type === 'single_number' && (q.inlinePrefix || q.inlineSuffix)) {
-      return `<div class="inline-math-row num">${q.inlinePrefix || ''} <span class="book-chip">?</span> ${q.inlineSuffix || ''}</div>`;
+    if (q.type === 'single_number' || q.type === 'custom_qs') {
+      const val = liveInputVal('ans-main');
+      if (q.inlinePrefix || q.inlineSuffix) {
+        return `<div class="inline-math-row num">${q.inlinePrefix || ''} ${liveChip(val)} ${q.inlineSuffix || ''}</div>`;
+      }
+      return `<div class="inline-math-row num">${liveChip(val)}${q.unit ? ` <span>${q.unit}</span>` : ''}</div>`;
+    }
+    if (q.type === 'hze_input') {
+      const h = liveInputVal('ans-h') || '?';
+      const z = liveInputVal('ans-z') || '?';
+      const e = liveInputVal('ans-e') || '?';
+      const zahl = liveInputVal('ans-zahl') || '?';
+      return `<div style="display:flex;justify-content:center;width:100%;"><div class="hze-table with-zahl"><div class="hze-head">H</div><div class="hze-head">Z</div><div class="hze-head">E</div><div class="hze-head">Zahl</div><div class="hze-cell"><span class="book-table-center num">${h}</span></div><div class="hze-cell"><span class="book-table-center num">${z}</span></div><div class="hze-cell"><span class="book-table-center num">${e}</span></div><div class="hze-cell"><span class="book-table-center num">${zahl}</span></div></div></div>`;
     }
     if (q.type === 'zerlegung') {
-      return `<div class="inline-math-row num">${q.num} = ___ + ___ + ___</div>`;
+      const hv = liveInputVal('ans-hval');
+      const zv = liveInputVal('ans-zval');
+      const ev = liveInputVal('ans-eval');
+      return `<div class="inline-math-row num">${q.num} = ${liveChip(hv, 'H')} + ${liveChip(zv, 'Z')} + ${liveChip(ev, 'E')}</div>`;
     }
     if (q.type === 'compare') {
-      return `<div class="compare-stage"><div class="compare-num num">${q.left}</div><div class="compare-slot">?</div><div class="compare-num num">${q.right}</div></div>`;
+      return `<div class="compare-stage"><div class="compare-num num">${q.left}</div><div class="compare-slot">${state.selectedChoice || '?'}</div><div class="compare-num num">${q.right}</div></div>`;
     }
     if (q.type === 'multiple_choice') {
       return `<div class="choice-grid">${q.options.map((o) => `<span class="choice-btn num" style="cursor:default;">${o}</span>`).join('')}</div>`;
@@ -1233,23 +1281,31 @@
       return `<div style="margin-bottom:0.7rem;"><span class="order-direction-banner ${q.direction}">${dir}</span></div><div class="choice-grid">${q.tiles.map((t) => `<span class="order-tile num" style="cursor:default;">${t}</span>`).join('')}</div>`;
     }
     if (q.type === 'neighbors') {
-      return `<div class="book-table"><div class="book-table-head">${q.leftLabel}</div><div class="book-table-head">${q.centerLabel || 'Z'}</div><div class="book-table-head">${q.rightLabel}</div><div class="book-table-cell"><span class="book-table-center">?</span></div><div class="book-table-cell"><span class="book-table-center num">${q.center}</span></div><div class="book-table-cell"><span class="book-table-center">?</span></div></div>`;
+      const lv = liveInputVal('ans-left') || '?';
+      const rv = liveInputVal('ans-right') || '?';
+      return `<div class="book-table"><div class="book-table-head">${q.leftLabel}</div><div class="book-table-head">${q.centerLabel || 'Z'}</div><div class="book-table-head">${q.rightLabel}</div><div class="book-table-cell"><span class="book-table-center num">${lv}</span></div><div class="book-table-cell"><span class="book-table-center num">${q.center}</span></div><div class="book-table-cell"><span class="book-table-center num">${rv}</span></div></div>`;
     }
     if (q.type === 'calc_and_qs') {
-      return `<div class="inline-math-row num">${q.expr} = ? &nbsp;·&nbsp; Qs: ?</div>`;
+      const res = liveInputVal('ans-res');
+      const qs = liveInputVal('ans-qs');
+      return `<div class="inline-math-row num">${q.expr} = ${liveChip(res)} &nbsp;·&nbsp; Qs: ${liveChip(qs)}</div>`;
     }
     if (q.type === 'div_rest') {
-      return `<div class="inline-math-row num">${q.expr} = ? R ?</div>`;
+      const qv = liveInputVal('ans-q');
+      const rv = liveInputVal('ans-r');
+      return `<div class="inline-math-row num">${q.expr} = ${liveChip(qv)} R ${liveChip(rv)}</div>`;
     }
     return '';
   }
 
   function broadcastLiveHome() {
+    if (liveInputTimer) { clearTimeout(liveInputTimer); liveInputTimer = null; }
     if (!liveHost) return;
     liveHost.publish({ kind: 'home', ts: Date.now() });
   }
 
   function broadcastLiveQuestion(status, userSummary) {
+    if (liveInputTimer) { clearTimeout(liveInputTimer); liveInputTimer = null; }
     if (!liveHost || !state.questions || !state.questions[state.index]) return;
     const q = state.questions[state.index];
     const topicObj = MatheData.TOPICS.find((t) => t.id === q.topicId);
@@ -1306,6 +1362,7 @@
   }
 
   function stopLiveHost(clearFlag) {
+    if (liveInputTimer) { clearTimeout(liveInputTimer); liveInputTimer = null; }
     if (liveHost) {
       liveHost.stop();
       liveHost = null;
@@ -1319,10 +1376,11 @@
 
   function renderLivePayload(data) {
     if (!data || !syncEl.prompt) return;
-    if (syncEl.solutionBox) syncEl.solutionBox.classList.add('hidden');
-    if (syncEl.solutionBtn) syncEl.solutionBtn.textContent = 'Musterlösung anzeigen';
 
     if (data.kind === 'home') {
+      lastLiveQuestionKey = '';
+      if (syncEl.solutionBox) syncEl.solutionBox.classList.add('hidden');
+      if (syncEl.solutionBtn) syncEl.solutionBtn.textContent = 'Musterlösung anzeigen';
       syncEl.step.textContent = '';
       syncEl.topicLabel.textContent = '';
       syncEl.prompt.textContent = 'Kind ist auf der Startseite und wählt ein Thema …';
@@ -1335,6 +1393,15 @@
     }
 
     if (data.kind === 'question') {
+      const qKey = `${data.step || ''}|${data.prompt || ''}|${data.explain || ''}`;
+      const isNewQuestion = qKey !== lastLiveQuestionKey;
+      lastLiveQuestionKey = qKey;
+
+      if (isNewQuestion) {
+        if (syncEl.solutionBox) syncEl.solutionBox.classList.add('hidden');
+        if (syncEl.solutionBtn) syncEl.solutionBtn.textContent = 'Musterlösung anzeigen';
+      }
+
       syncEl.step.textContent = data.step || '';
       syncEl.topicLabel.textContent = data.topicLabel || '';
       syncEl.prompt.textContent = data.prompt || '';
