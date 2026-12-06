@@ -3,12 +3,13 @@
    Network-First für Updates + vollständiger Offline-Cache
    ========================================================================== */
 
-const CACHE_NAME = 'mathe-kl3-v5';
+const CACHE_NAME = 'mathe-kl3-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './data.js',
+  './sync.js',
   './app.js',
   './manifest.webmanifest',
   './icons/icon-180.png',
