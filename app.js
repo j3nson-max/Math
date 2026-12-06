@@ -233,6 +233,11 @@
     el.questionPrompt.textContent = q.prompt;
     el.questionVisual.innerHTML = q.visualHtml || '';
 
+    const refEl = document.getElementById('question-ref');
+    if (refEl) {
+      refEl.textContent = q.ref || '';
+    }
+
     // Hilfe mit vorgerechnetem Buch-Beispiel
     el.hintBox.classList.add('hidden');
     el.hintBox.innerHTML = `<div><strong>Hilfe:</strong> ${q.hint}</div>${q.exampleHtml || ''}`;
