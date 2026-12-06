@@ -88,7 +88,7 @@
     } catch (_) {}
   }
 
-  function showSmileyReward(emoji, count) {
+  function showSmileyReward(emoji, count, customText) {
     const modal = document.getElementById('smiley-modal');
     const emojiEl = document.getElementById('smiley-modal-emoji');
     const textEl = document.getElementById('smiley-modal-text');
@@ -96,9 +96,10 @@
     if (emojiEl) emojiEl.textContent = emoji;
     if (textEl) {
       textEl.textContent =
-        count === 1
+        customText ||
+        (count === 1
           ? 'Stark! Du hast deinen 1. Smiley gesammelt (20 richtige Antworten aus verschiedenen Themen).'
-          : `Klasse! Das ist schon dein ${count}. Smiley! Die Zählung startet jetzt für den nächsten.`;
+          : `Klasse! Das ist schon dein ${count}. Smiley! Die Zählung startet jetzt für den nächsten.`);
     }
     modal.classList.remove('hidden');
     playSmileyFanfare();
@@ -1007,9 +1008,13 @@
     const correct = state.results.filter((r) => r.isCorrect).length;
     const ratio = total > 0 ? correct / total : 0;
 
+    const perfectExam = state.isExam && total > 0 && correct === total;
     let summaryFace = '😊';
     let msg = 'Guter Start! Übe die markierten Aufgaben einfach noch einmal.';
-    if (ratio >= 0.9) {
+    if (perfectExam) {
+      summaryFace = '🥳';
+      msg = 'Wahnsinn! Fehlerfreie Probearbeit – dafür gibt es direkt einen Smiley!';
+    } else if (ratio >= 0.9) {
       summaryFace = '🥳';
       msg = 'Fantastisch! Du bist bestens für die Mathearbeit vorbereitet!';
     } else if (ratio >= 0.7) {
@@ -1037,6 +1042,19 @@
       .join('');
 
     showView('summary');
+
+    if (perfectExam) {
+      const nextEmoji = SMILEY_POOL[state.progress.smileys.length % SMILEY_POOL.length];
+      state.progress.smileys.push(nextEmoji);
+      saveProgress();
+      updateSmileyHeader();
+      const count = state.progress.smileys.length;
+      showSmileyReward(
+        nextEmoji,
+        count,
+        `Wahnsinn! Fehlerfreie Probearbeit (${total} von ${total}) – dafür gibt es direkt deinen ${count}. Smiley!`
+      );
+    }
   }
 
   /* ---------- Smiley-Glückwunsch-Modal ---------- */
