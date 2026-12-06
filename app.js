@@ -23,7 +23,16 @@
     orderedTiles: []
   };
 
-  /* ---------- Persistenz & Wiederholungskiste ---------- */
+  /* ---------- Smiley-Sammlung & Persistenz ---------- */
+
+  const SMILEY_GOAL = 20;
+  const MAX_PER_TOPIC = 5;
+  const SMILEY_POOL = [
+    '😊', '😄', '😎', '🥳', '🤩',
+    '🤓', '😉', '🥰', '😇', '😁',
+    '🤗', '😌', '🤠', '😋', '🧐',
+    '😍', '😺', '😸', '😜', '🥹'
+  ];
 
   function loadProgress() {
     try {
@@ -31,16 +40,65 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed.reviewQueue)) parsed.reviewQueue = [];
+        if (!Array.isArray(parsed.smileys)) parsed.smileys = [];
+        if (!parsed.cycleTopics || typeof parsed.cycleTopics !== 'object') parsed.cycleTopics = {};
+        if (!parsed.topics || typeof parsed.topics !== 'object') parsed.topics = {};
         return parsed;
       }
     } catch (_) {}
-    return { totalStars: 0, topics: {}, reviewQueue: [] };
+    return { smileys: [], cycleTopics: {}, topics: {}, reviewQueue: [] };
   }
 
   function saveProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
     } catch (_) {}
+  }
+
+  function getCycleTotal() {
+    const ct = state.progress.cycleTopics || {};
+    return Object.values(ct).reduce((sum, v) => sum + Math.min(MAX_PER_TOPIC, Number(v) || 0), 0);
+  }
+
+  function playSmileyFanfare() {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+      notes.forEach((freq, i) => {
+        const start = audioCtx.currentTime + i * 0.09;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.09, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      });
+    } catch (_) {}
+  }
+
+  function showSmileyReward(emoji, count) {
+    const modal = document.getElementById('smiley-modal');
+    const emojiEl = document.getElementById('smiley-modal-emoji');
+    const textEl = document.getElementById('smiley-modal-text');
+    if (!modal) return;
+    if (emojiEl) emojiEl.textContent = emoji;
+    if (textEl) {
+      textEl.textContent =
+        count === 1
+          ? 'Stark! Du hast deinen 1. Smiley gesammelt (20 richtige Antworten aus verschiedenen Themen).'
+          : `Klasse! Das ist schon dein ${count}. Smiley! Die Zählung startet jetzt für den nächsten.`;
+    }
+    modal.classList.remove('hidden');
+    playSmileyFanfare();
   }
 
   function recordTopicResult(topicId, isCorrect) {
@@ -50,10 +108,23 @@
     state.progress.topics[topicId].solved += 1;
     if (isCorrect) {
       state.progress.topics[topicId].correct += 1;
-      state.progress.totalStars += 1;
+
+      const cur = Math.min(MAX_PER_TOPIC, state.progress.cycleTopics[topicId] || 0);
+      if (cur < MAX_PER_TOPIC) {
+        state.progress.cycleTopics[topicId] = cur + 1;
+        if (getCycleTotal() >= SMILEY_GOAL) {
+          const nextEmoji = SMILEY_POOL[state.progress.smileys.length % SMILEY_POOL.length];
+          state.progress.smileys.push(nextEmoji);
+          state.progress.cycleTopics = {};
+          saveProgress();
+          updateSmileyHeader();
+          showSmileyReward(nextEmoji, state.progress.smileys.length);
+          return;
+        }
+      }
     }
     saveProgress();
-    updateStarHeader();
+    updateSmileyHeader();
   }
 
   function addToReviewQueue(q) {
@@ -127,7 +198,10 @@
     viewHome: document.getElementById('view-home'),
     viewPractice: document.getElementById('view-practice'),
     viewSummary: document.getElementById('view-summary'),
-    totalStars: document.getElementById('total-stars'),
+    totalSmileys: document.getElementById('total-smileys'),
+    smileyProgressText: document.getElementById('smiley-progress-text'),
+    smileyProgressFill: document.getElementById('smiley-progress-fill'),
+    smileyShelf: document.getElementById('smiley-shelf'),
     soundBtn: document.getElementById('sound-toggle'),
     soundBtnFocus: document.getElementById('sound-toggle-focus'),
     homeBtn: document.getElementById('home-btn'),
@@ -168,14 +242,36 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function updateStarHeader() {
-    el.totalStars.textContent = String(state.progress.totalStars);
+  function updateSmileyHeader() {
+    if (el.totalSmileys) {
+      el.totalSmileys.textContent = String((state.progress.smileys || []).length);
+    }
   }
 
   /* ---------- Startseite rendern ---------- */
 
   function renderHome() {
-    updateStarHeader();
+    updateSmileyHeader();
+
+    // Smiley-Fortschritt & gesammelte Smileys
+    const cycleTotal = getCycleTotal();
+    if (el.smileyProgressText) {
+      el.smileyProgressText.textContent = `${cycleTotal} / ${SMILEY_GOAL}`;
+    }
+    if (el.smileyProgressFill) {
+      el.smileyProgressFill.style.width = `${Math.min(100, Math.round((cycleTotal / SMILEY_GOAL) * 100))}%`;
+    }
+    if (el.smileyShelf) {
+      const list = state.progress.smileys || [];
+      if (list.length === 0) {
+        el.smileyShelf.innerHTML =
+          '<span class="smiley-shelf-hint">Sammle 20 richtige Antworten (max. 5 pro Thema) für deinen 1. Smiley!</span>';
+      } else {
+        el.smileyShelf.innerHTML = list
+          .map((emoji) => `<span class="smiley-chip" aria-label="Gesammelter Smiley">${emoji}</span>`)
+          .join('');
+      }
+    }
 
     // Wiederholungskiste anzeigen, wenn gespeicherte Fehler vorhanden sind
     const revCount = state.progress.reviewQueue.length;
@@ -185,15 +281,17 @@
     }
 
     el.topicGrid.innerHTML = MatheData.TOPICS.map((t) => {
-      const stats = state.progress.topics[t.id] || { solved: 0, correct: 0 };
-      const hasStars = stats.correct > 0;
+      const cycleCount = Math.min(MAX_PER_TOPIC, (state.progress.cycleTopics || {})[t.id] || 0);
+      const isFull = cycleCount >= MAX_PER_TOPIC;
+      const cls = isFull ? 'is-full' : cycleCount > 0 ? 'has-stars' : '';
+      const badge = isFull ? `${cycleCount}/${MAX_PER_TOPIC} ✓` : `${cycleCount}/${MAX_PER_TOPIC}`;
       return `
         <button class="topic-card" type="button" data-topic="${t.id}" id="topic-card-${t.id}">
           <div class="topic-card-main">
             <h3 class="topic-title">${t.shortTitle}</h3>
             <p class="topic-desc">${t.desc}</p>
           </div>
-          <span class="topic-stat ${hasStars ? 'has-stars' : ''} num">★ ${stats.correct}</span>
+          <span class="topic-stat ${cls} num">${badge}</span>
         </button>
       `;
     }).join('');
@@ -881,17 +979,17 @@
     const correct = state.results.filter((r) => r.isCorrect).length;
     const ratio = total > 0 ? correct / total : 0;
 
-    let starCount = 1;
+    let summaryFace = '😊';
     let msg = 'Guter Start! Übe die markierten Aufgaben einfach noch einmal.';
     if (ratio >= 0.9) {
-      starCount = 3;
+      summaryFace = '🥳';
       msg = 'Fantastisch! Du bist bestens für die Mathearbeit vorbereitet!';
     } else if (ratio >= 0.7) {
-      starCount = 2;
+      summaryFace = '😎';
       msg = 'Sehr gut gemacht! Noch ein kleines bisschen Übung und alles sitzt perfekt.';
     }
 
-    el.summaryStars.textContent = '★'.repeat(starCount) + '☆'.repeat(3 - starCount);
+    el.summaryStars.textContent = summaryFace;
     el.summaryScore.textContent = `${correct} von ${total} Aufgaben richtig`;
     el.summaryMsg.textContent = msg;
 
@@ -913,6 +1011,20 @@
     showView('summary');
   }
 
+  /* ---------- Smiley-Glückwunsch-Modal ---------- */
+
+  const smileyModal = document.getElementById('smiley-modal');
+  const smileyModalClose = document.getElementById('smiley-modal-close');
+  function closeSmileyModal() {
+    if (smileyModal) smileyModal.classList.add('hidden');
+  }
+  if (smileyModalClose) smileyModalClose.addEventListener('click', closeSmileyModal);
+  if (smileyModal) {
+    smileyModal.addEventListener('click', (e) => {
+      if (e.target === smileyModal) closeSmileyModal();
+    });
+  }
+
   /* ---------- Versteckter Elternbereich (5× auf das „3“-Logo tippen) ---------- */
 
   const parentModal = document.getElementById('parent-modal');
@@ -930,7 +1042,7 @@
   }
 
   function resetAllProgress() {
-    state.progress = { totalStars: 0, topics: {}, reviewQueue: [] };
+    state.progress = { smileys: [], cycleTopics: {}, topics: {}, reviewQueue: [] };
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
