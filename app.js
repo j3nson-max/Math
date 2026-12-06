@@ -10,7 +10,7 @@
   const state = {
     progress: loadProgress(),
     soundOn: true,
-    mode: null,          // topicId | 'probearbeit' | 'stolpersteine' | 'wiederholung'
+    mode: null,          // topicId | 'probearbeit' | 'wiederholung'
     isExam: false,
     questions: [],
     index: 0,
@@ -222,7 +222,6 @@
     topicGrid: document.getElementById('topic-grid'),
     startExamBtn: document.getElementById('start-exam-btn'),
     startReviewBtn: document.getElementById('start-review-btn'),
-    startTrickyBtn: document.getElementById('start-tricky-btn'),
     backHomeBtn: document.getElementById('back-home-btn'),
     stepIndicator: document.getElementById('step-indicator'),
     progressFill: document.getElementById('practice-progress-fill'),
@@ -1140,7 +1139,6 @@
       if (state.progress.reviewQueue.length > 0) startSession('wiederholung');
     });
   }
-  el.startTrickyBtn.addEventListener('click', () => startSession('stolpersteine'));
   el.retryBtn.addEventListener('click', () => {
     if (state.mode === 'wiederholung' && state.progress.reviewQueue.length === 0) {
       renderHome();
