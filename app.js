@@ -874,6 +874,38 @@
   el.soundBtn.addEventListener('click', toggleSound);
   if (el.soundBtnFocus) el.soundBtnFocus.addEventListener('click', toggleSound);
 
+  /* ---------- Großansicht / Tesla-Browser-Modus (A+) ---------- */
+  const CAR_MODE_KEY = 'mathe_trainer_car_mode';
+  const carBtns = [
+    document.getElementById('car-mode-toggle'),
+    document.getElementById('car-mode-toggle-focus')
+  ].filter(Boolean);
+
+  function applyCarMode(enabled) {
+    document.body.classList.toggle('car-mode', enabled);
+    carBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(enabled)));
+  }
+
+  function initCarMode() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(CAR_MODE_KEY);
+    } catch (_) {}
+    const isTesla = /Tesla/i.test(navigator.userAgent || '');
+    const enabled = saved !== null ? saved === '1' : isTesla;
+    applyCarMode(enabled);
+  }
+
+  carBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = !document.body.classList.contains('car-mode');
+      applyCarMode(next);
+      try {
+        localStorage.setItem(CAR_MODE_KEY, next ? '1' : '0');
+      } catch (_) {}
+    });
+  });
+
   // Enter-Taste für schnelles Arbeiten am PC/Laptop
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -892,6 +924,7 @@
   }
 
   /* ---------- Start ---------- */
+  initCarMode();
   renderHome();
   showView('home');
 })();
