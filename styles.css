@@ -1723,6 +1723,49 @@ body.car-mode .live-child-status {
   }
 }
 
+/* Tastatur-bewusste Aktionsleiste: Prüfen + Leeren bleiben immer ÜBER der Tastatur sichtbar */
+.action-left,
+.action-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+body.kb-open .app-main {
+  padding-bottom: 6.5rem;
+}
+
+body.kb-open #practice-action-row {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--kb-offset, 0px);
+  z-index: 60;
+  margin: 0;
+  padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(43, 35, 48, 0.08);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+body.kb-open #practice-action-row .btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0.55rem 1.2rem;
+}
+
+body.kb-open #hint-toggle-btn {
+  display: none;
+}
+
+body.kb-open #clear-field-btn {
+  display: inline-flex !important;
+}
+
+
 
 
 
