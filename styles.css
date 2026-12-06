@@ -1516,6 +1516,160 @@ body.car-mode .question-ref {
   font-size: 1.05rem;
 }
 
+/* ==========================================================================
+   Live-Mitlesen (Eltern / Tesla-Browser)
+   ========================================================================== */
+
+.modal-card-wide {
+  max-width: 480px;
+  text-align: left;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-card-wide h2 {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.modal-section {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.modal-section h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+
+.modal-sub {
+  margin: 0 0 0.85rem !important;
+  font-size: 0.9rem !important;
+  color: var(--ink-soft);
+}
+
+.sync-box {
+  background: var(--bg-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.sync-code-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+}
+
+.sync-code-row strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.sync-badge {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--ink-soft);
+}
+
+.sync-badge.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.sync-url {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  word-break: break-all;
+}
+
+.sync-join-row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.sync-join-row .num-input {
+  flex: 1;
+  width: auto;
+  min-height: 46px;
+  font-size: 1.15rem;
+}
+
+.live-pill {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.live-dot.online {
+  background: var(--ok);
+}
+
+.live-dot.connecting {
+  background: #d97706;
+}
+
+.live-math {
+  text-align: center;
+  margin: 0.5rem 0;
+}
+
+.live-child-status {
+  margin-top: 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.05rem;
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+
+.live-child-status.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.live-child-status.retry {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.live-child-status.fail {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+body.car-mode .live-child-status {
+  font-size: 1.35rem;
+}
+
+
 
 
 
