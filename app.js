@@ -44,10 +44,11 @@
         if (!parsed.cycleTopics || typeof parsed.cycleTopics !== 'object') parsed.cycleTopics = {};
         if (typeof parsed.cycleExam !== 'number' || Number.isNaN(parsed.cycleExam)) parsed.cycleExam = 0;
         if (!parsed.topics || typeof parsed.topics !== 'object') parsed.topics = {};
+        if (!parsed.mistakes || typeof parsed.mistakes !== 'object') parsed.mistakes = {};
         return parsed;
       }
     } catch (_) {}
-    return { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, reviewQueue: [] };
+    return { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, mistakes: {}, reviewQueue: [] };
   }
 
   function saveProgress() {
@@ -105,11 +106,17 @@
     playSmileyFanfare();
   }
 
-  function recordTopicResult(topicId, isCorrect) {
+  function recordTopicResult(topicId, isCorrect, tag) {
     if (!state.progress.topics[topicId]) {
       state.progress.topics[topicId] = { solved: 0, correct: 0 };
     }
     state.progress.topics[topicId].solved += 1;
+    if (!isCorrect && tag) {
+      if (!state.progress.mistakes || typeof state.progress.mistakes !== 'object') {
+        state.progress.mistakes = {};
+      }
+      state.progress.mistakes[tag] = (Number(state.progress.mistakes[tag]) || 0) + 1;
+    }
     if (isCorrect) {
       state.progress.topics[topicId].correct += 1;
 
@@ -354,9 +361,33 @@
       refEl.textContent = q.ref || '';
     }
 
-    // Hilfe mit vorgerechnetem Buch-Beispiel
+    // Interaktive 2-Stufen-Hilfe (Schritt 1: Denkanstoß, Schritt 2: markierter Zwischenschritt + Buch-Beispiel)
     el.hintBox.classList.add('hidden');
-    el.hintBox.innerHTML = `<div><strong>Hilfe:</strong> ${q.hint}</div>${q.exampleHtml || ''}`;
+    const step2Html = MatheData.buildStep2Html ? MatheData.buildStep2Html(q) : '';
+    const hasStep2 = Boolean(step2Html || q.exampleHtml);
+    el.hintBox.innerHTML = `
+      <div><strong>Schritt 1 · Denkanstoß:</strong> ${q.hint}</div>
+      ${
+        hasStep2
+          ? `
+        <div class="hint-step2-actions">
+          <button type="button" id="hint-step2-btn" class="btn btn-quiet btn-sm">Schritt 2: Zwischenschritt &amp; Beispiel zeigen →</button>
+        </div>
+        <div id="hint-step2-wrap" class="hidden">
+          ${step2Html}
+          ${q.exampleHtml || ''}
+        </div>`
+          : ''
+      }
+    `;
+    const step2Btn = document.getElementById('hint-step2-btn');
+    const step2Wrap = document.getElementById('hint-step2-wrap');
+    if (step2Btn && step2Wrap) {
+      step2Btn.addEventListener('click', () => {
+        step2Wrap.classList.remove('hidden');
+        step2Btn.classList.add('hidden');
+      });
+    }
     el.hintToggleBtn.textContent = '? Hilfe';
 
     // Feedback & Buttons zurücksetzen
@@ -947,7 +978,7 @@
 
     state.checked = true;
     state.results.push({ question: q, isCorrect, userSummary });
-    recordTopicResult(q.topicId, isCorrect);
+    recordTopicResult(q.topicId, isCorrect, q.tag);
     playTone(isCorrect);
 
     if (isCorrect) {
@@ -1073,12 +1104,193 @@
   /* ---------- Versteckter Elternbereich (5× auf das „3“-Logo tippen) ---------- */
 
   const parentModal = document.getElementById('parent-modal');
+  const parentStatsBox = document.getElementById('parent-stats-box');
+  const parentPrintBtn = document.getElementById('parent-print-btn');
   const parentCancelBtn = document.getElementById('parent-cancel-btn');
   const parentResetBtn = document.getElementById('parent-reset-btn');
+  const printSheet = document.getElementById('print-sheet');
   let logoTapCount = 0;
   let logoTapTimer = null;
 
+  function renderParentStats() {
+    if (!parentStatsBox) return;
+    const topics = state.progress.topics || {};
+    let totalSolved = 0;
+    let totalCorrect = 0;
+
+    const rows = MatheData.TOPICS.map((t) => {
+      const rec = topics[t.id] || { solved: 0, correct: 0 };
+      totalSolved += rec.solved;
+      totalCorrect += rec.correct;
+      const pct = rec.solved > 0 ? Math.round((rec.correct / rec.solved) * 100) : null;
+      const cls =
+        pct === null ? 'muted' : pct >= 85 ? 'good' : pct >= 65 ? 'mid' : 'weak';
+      const rightTxt =
+        pct === null ? 'noch nicht geübt' : `${rec.correct}/${rec.solved} (${pct} %)`;
+      return `
+        <div class="pstat-row">
+          <div class="pstat-head">
+            <span class="pstat-name">${t.shortTitle}</span>
+            <span class="pstat-val ${cls} num">${rightTxt}</span>
+          </div>
+          <div class="pstat-bar">
+            <div class="pstat-fill ${cls}" style="width:${pct === null ? 0 : pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const mistakes = Object.entries(state.progress.mistakes || {})
+      .filter(([, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+
+    const overallPct = totalSolved > 0 ? Math.round((totalCorrect / totalSolved) * 100) : null;
+    const smileyCount = (state.progress.smileys || []).length;
+
+    const summaryLine =
+      totalSolved > 0
+        ? `<div class="pstat-summary">Gesamt: <strong class="num">${totalCorrect} / ${totalSolved} (${overallPct} %)</strong> · Smileys: <strong class="num">${smileyCount}</strong></div>`
+        : `<div class="pstat-summary">Noch keine Aufgaben gelöst · Smileys: <strong class="num">${smileyCount}</strong></div>`;
+
+    const mistakeHtml =
+      mistakes.length > 0
+        ? `
+          <div class="pstat-mistakes">
+            <div class="pstat-mistakes-title">Häufigste Fehler-Typen:</div>
+            <div class="pstat-chips">
+              ${mistakes
+                .map(([tag, count]) => `<span class="pstat-chip">${tag} <strong>(${count}×)</strong></span>`)
+                .join('')}
+            </div>
+          </div>`
+        : '';
+
+    parentStatsBox.innerHTML = `${summaryLine}<div class="pstat-list">${rows}</div>${mistakeHtml}`;
+  }
+
+  function buildPrintAnswerSpace(q) {
+    if (q.type === 'single_number' || q.type === 'custom_qs') {
+      if (q.inlinePrefix || q.inlineSuffix) {
+        return `<div class="print-math num">${q.inlinePrefix || ''} <span class="print-blank"></span> ${q.inlineSuffix || ''}</div>`;
+      }
+      return `<div class="print-math">Antwort: <span class="print-blank"></span> ${q.unit || ''}</div>`;
+    }
+    if (q.type === 'hze_input') {
+      return `
+        <table class="print-mini-table">
+          <thead><tr><th>H</th><th>Z</th><th>E</th><th>Zahl</th></tr></thead>
+          <tbody><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody>
+        </table>`;
+    }
+    if (q.type === 'zerlegung') {
+      return `<div class="print-math num">${q.num} = <span class="print-blank sm"></span> + <span class="print-blank sm"></span> + <span class="print-blank sm"></span></div>`;
+    }
+    if (q.type === 'compare') {
+      return `<div class="print-math num">${q.left} <span class="print-circle"></span> ${q.right}</div>`;
+    }
+    if (q.type === 'multiple_choice') {
+      return `<div class="print-choices num">${q.options.map((o) => `<span class="print-choice-box">☐ ${o}</span>`).join('')}</div>`;
+    }
+    if (q.type === 'order') {
+      const dir = q.direction === 'desc' ? 'Größte zuerst' : 'Kleinste zuerst';
+      return `
+        <div class="print-math num">Zahlen: ${q.tiles.join(' · ')} <span style="font-weight:500;">(${dir})</span></div>
+        <div class="print-math">${q.tiles.map(() => '<span class="print-blank sm"></span>').join(' , ')}</div>`;
+    }
+    if (q.type === 'neighbors') {
+      const closerLine = q.askCloser
+        ? `<div class="print-subline">${q.closerQuestion} <span class="print-blank sm"></span></div>`
+        : '';
+      return `
+        <table class="print-mini-table">
+          <thead><tr><th>${q.leftLabel}</th><th>${q.centerLabel || 'Z'}</th><th>${q.rightLabel}</th></tr></thead>
+          <tbody><tr><td>&nbsp;</td><td class="num"><strong>${q.center}</strong></td><td>&nbsp;</td></tr></tbody>
+        </table>${closerLine}`;
+    }
+    if (q.type === 'calc_and_qs') {
+      return `<div class="print-math num">${q.expr} = <span class="print-blank sm"></span> &nbsp;&nbsp; Quersumme: <span class="print-blank sm"></span></div>`;
+    }
+    if (q.type === 'div_rest') {
+      return `<div class="print-math num">${q.expr} = <span class="print-blank sm"></span> R <span class="print-blank sm"></span></div>`;
+    }
+    return '';
+  }
+
+  function formatPrintExpected(q) {
+    if (q.type === 'hze_input') return `${q.expected.h} H, ${q.expected.z} Z, ${q.expected.e} E → ${q.expected.zahl}`;
+    if (q.type === 'zerlegung') return `${q.expected.hVal} + ${q.expected.zVal} + ${q.expected.eVal}`;
+    if (q.type === 'order') return q.expected.join(', ');
+    if (q.type === 'neighbors') {
+      const c = q.askCloser ? ` (näher: ${q.expected.closer === 'left' ? q.expected.left : q.expected.right})` : '';
+      return `${q.expected.left} | ${q.center} | ${q.expected.right}${c}`;
+    }
+    if (q.type === 'calc_and_qs') return `${q.expected.res} (Qs: ${q.expected.qs})`;
+    if (q.type === 'div_rest') return `${q.expected.q} R ${q.expected.r}`;
+    if (q.type === 'custom_qs') return `jede Zahl bis 1 000 mit Qs ${q.targetQs}`;
+    return `${q.expected}${q.unit ? ' ' + q.unit : ''}`;
+  }
+
+  function printProbearbeit() {
+    if (!printSheet) return;
+    const qs = MatheData.generateSession('probearbeit', [], new Set());
+    const today = new Date().toLocaleDateString('de-DE');
+
+    const tasksHtml = qs
+      .map(
+        (q, i) => `
+        <div class="print-task">
+          <div class="print-task-head">
+            <span class="print-task-num">${i + 1}.</span>
+            <span class="print-task-prompt">${q.prompt}</span>
+          </div>
+          ${q.visualHtml ? `<div class="print-visual">${q.visualHtml}</div>` : ''}
+          ${buildPrintAnswerSpace(q)}
+        </div>
+      `
+      )
+      .join('');
+
+    const solutionsHtml = qs
+      .map(
+        (q, i) => `
+        <div class="print-sol-row">
+          <strong>${i + 1}. ${q.tag}:</strong>
+          <span class="num"><strong>${formatPrintExpected(q)}</strong></span>
+          <span class="print-sol-explain">(${q.explain})</span>
+        </div>
+      `
+      )
+      .join('');
+
+    printSheet.innerHTML = `
+      <div class="print-page">
+        <div class="print-header">
+          <div>
+            <h1>Mathe Klasse 3 — Probearbeit</h1>
+            <div class="print-subtitle">2. Lernzielkontrolle · Zahlenraum bis 1 000</div>
+          </div>
+          <div class="print-meta">
+            <div>Name: _______________________</div>
+            <div>Datum: ${today} &nbsp;·&nbsp; Punkte: ____ / ${qs.length}</div>
+          </div>
+        </div>
+        <div class="print-grid">${tasksHtml}</div>
+      </div>
+      <div class="print-solutions-page">
+        <h2>Lösungsblatt für Eltern (Probearbeit vom ${today})</h2>
+        <div class="print-sol-list">${solutionsHtml}</div>
+      </div>
+    `;
+
+    closeParentModal();
+    setTimeout(() => {
+      window.print();
+    }, 120);
+  }
+
   function openParentModal() {
+    renderParentStats();
     if (parentModal) parentModal.classList.remove('hidden');
   }
 
@@ -1088,7 +1300,7 @@
 
   function resetAllProgress() {
     sessionSolved.clear();
-    state.progress = { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, reviewQueue: [] };
+    state.progress = { smileys: [], cycleTopics: {}, cycleExam: 0, topics: {}, mistakes: {}, reviewQueue: [] };
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
@@ -1098,6 +1310,7 @@
     showView('home');
   }
 
+  if (parentPrintBtn) parentPrintBtn.addEventListener('click', printProbearbeit);
   if (parentCancelBtn) parentCancelBtn.addEventListener('click', closeParentModal);
   if (parentResetBtn) parentResetBtn.addEventListener('click', resetAllProgress);
   if (parentModal) {
@@ -1354,10 +1567,15 @@
       localStorage.setItem(LIVE_ACTIVE_KEY, '1');
     } catch (_) {}
 
+    const liveUrl = getLiveUrl(code);
     if (syncEl.hostOff) syncEl.hostOff.classList.add('hidden');
     if (syncEl.hostOn) syncEl.hostOn.classList.remove('hidden');
     if (syncEl.codeDisplay) syncEl.codeDisplay.textContent = MatheSync.formatCode(code);
-    if (syncEl.urlDisplay) syncEl.urlDisplay.textContent = getLiveUrl(code);
+    if (syncEl.urlDisplay) syncEl.urlDisplay.textContent = liveUrl;
+    const qrBox = document.getElementById('sync-qr-box');
+    if (qrBox && window.MatheQR) {
+      qrBox.innerHTML = MatheQR.renderQrSvg(liveUrl, 160);
+    }
 
     liveHost = MatheSync.createLiveClient({
       role: 'host',
