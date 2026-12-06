@@ -303,10 +303,12 @@
 
   /* ---------- Session starten ---------- */
 
+  const sessionSolved = new Set();
+
   function startSession(modeId) {
     state.mode = modeId;
     state.isExam = modeId === 'probearbeit';
-    state.questions = MatheData.generateSession(modeId, state.progress.reviewQueue);
+    state.questions = MatheData.generateSession(modeId, state.progress.reviewQueue, sessionSolved);
     state.index = 0;
     state.results = [];
     showView('practice');
@@ -928,11 +930,17 @@
     recordTopicResult(q.topicId, isCorrect);
     playTone(isCorrect);
 
+    if (isCorrect) {
+      sessionSolved.add(MatheData.questionSignature(q));
+    }
+
     // Wiederholungskiste & Runden-Wiederholung pflegen
     if (!isCorrect) {
       addToReviewQueue(q);
       if (!state.isExam && !q.isRepeat) {
-        const retryQ = MatheData.generateSimilarQuestion(q);
+        const excludeSet = new Set(sessionSolved);
+        state.questions.forEach((sq) => excludeSet.add(MatheData.questionSignature(sq)));
+        const retryQ = MatheData.generateSimilarQuestion(q, excludeSet);
         retryQ.isRepeat = true;
         state.questions.push(retryQ);
         el.stepIndicator.textContent = `${state.index + 1} / ${state.questions.length}`;
@@ -1042,6 +1050,7 @@
   }
 
   function resetAllProgress() {
+    sessionSolved.clear();
     state.progress = { smileys: [], cycleTopics: {}, topics: {}, reviewQueue: [] };
     try {
       localStorage.removeItem(STORAGE_KEY);
