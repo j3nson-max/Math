@@ -144,6 +144,7 @@
     hintBox: document.getElementById('hint-box'),
     questionVisual: document.getElementById('question-visual'),
     answerArea: document.getElementById('answer-area'),
+    numpad: document.getElementById('numpad'),
     feedbackBanner: document.getElementById('feedback-banner'),
     checkBtn: document.getElementById('check-btn'),
     nextBtn: document.getElementById('next-btn'),
@@ -249,12 +250,128 @@
       state.index + 1 === total ? 'Auswertung →' : 'Weiter →';
 
     renderAnswerUI(q);
+    setupNumpad();
+  }
 
-    // Erstes Eingabefeld fokussieren (auf Desktop)
-    const firstInput = el.answerArea.querySelector('input');
-    if (firstInput && window.innerWidth > 640) {
-      firstInput.focus();
+  /* ---------- Eigenes Ziffernfeld (Tablet & Handy) ---------- */
+
+  function getEnabledInputs() {
+    return Array.from(el.answerArea.querySelectorAll('input')).filter((i) => !i.disabled);
+  }
+
+  function setActiveInput(inp) {
+    el.answerArea.querySelectorAll('input').forEach((i) => i.classList.remove('is-active'));
+    state.activeInput = inp || null;
+    if (inp && !inp.disabled) {
+      inp.classList.add('is-active');
     }
+  }
+
+  function lockNumpad(locked) {
+    if (!el.numpad) return;
+    el.numpad.querySelectorAll('.numpad-key').forEach((btn) => {
+      btn.disabled = locked;
+    });
+    if (locked) {
+      el.answerArea.querySelectorAll('input').forEach((i) => i.classList.remove('is-active'));
+    }
+  }
+
+  function setupNumpad() {
+    if (!el.numpad) return;
+    const inputs = Array.from(el.answerArea.querySelectorAll('input'));
+    if (inputs.length === 0) {
+      el.numpad.classList.add('hidden');
+      el.numpad.innerHTML = '';
+      state.activeInput = null;
+      return;
+    }
+
+    // Auf Touch-Geräten verhindert inputmode="none" die riesige System-Tastatur;
+    // auf PC/Laptop funktioniert die physische Tastatur trotzdem ganz normal!
+    inputs.forEach((inp) => {
+      inp.setAttribute('inputmode', 'none');
+      inp.addEventListener('focus', () => setActiveInput(inp));
+      inp.addEventListener('click', () => setActiveInput(inp));
+    });
+
+    setActiveInput(inputs[0]);
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      inputs[0].focus();
+    }
+
+    const multi = inputs.length > 1;
+    const lastKey = multi
+      ? { label: '→', action: 'next', aria: 'Nächstes Feld' }
+      : { label: 'C', action: 'clear', aria: 'Leeren' };
+
+    const keys = [
+      { label: '1', digit: '1' },
+      { label: '2', digit: '2' },
+      { label: '3', digit: '3' },
+      { label: '4', digit: '4' },
+      { label: '5', digit: '5' },
+      { label: '⌫', action: 'back', aria: 'Löschen' },
+      { label: '6', digit: '6' },
+      { label: '7', digit: '7' },
+      { label: '8', digit: '8' },
+      { label: '9', digit: '9' },
+      { label: '0', digit: '0' },
+      lastKey
+    ];
+
+    el.numpad.innerHTML = keys
+      .map((k) => {
+        const cls = k.action ? 'numpad-key key-action' : 'numpad-key num';
+        const attr = k.action ? `data-action="${k.action}"` : `data-digit="${k.digit}"`;
+        const aria = k.aria ? `aria-label="${k.aria}"` : '';
+        return `<button type="button" class="${cls}" ${attr} ${aria}>${k.label}</button>`;
+      })
+      .join('');
+    el.numpad.classList.remove('hidden');
+
+    el.numpad.querySelectorAll('.numpad-key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.checked) return;
+        const enabled = getEnabledInputs();
+        if (enabled.length === 0) return;
+
+        let target = state.activeInput;
+        if (!target || target.disabled) {
+          target = enabled[0];
+          setActiveInput(target);
+        }
+
+        if (btn.dataset.digit !== undefined) {
+          const singleDigit = ['ans-h', 'ans-z', 'ans-e'].includes(target.id);
+          const maxLen = singleDigit ? 1 : 4;
+          target.classList.remove('is-wrong');
+          if (singleDigit) {
+            target.value = btn.dataset.digit;
+            const idx = enabled.indexOf(target);
+            if (idx >= 0 && idx + 1 < enabled.length) {
+              setActiveInput(enabled[idx + 1]);
+            }
+          } else if (target.value.length < maxLen) {
+            target.value += btn.dataset.digit;
+          }
+          return;
+        }
+
+        const act = btn.dataset.action;
+        if (act === 'back') {
+          target.classList.remove('is-wrong');
+          target.value = target.value.slice(0, -1);
+        } else if (act === 'clear') {
+          target.classList.remove('is-wrong');
+          target.value = '';
+        } else if (act === 'next') {
+          const idx = enabled.indexOf(target);
+          const next = enabled[(idx + 1) % enabled.length];
+          setActiveInput(next);
+        }
+      });
+    });
   }
 
   function renderAnswerUI(q) {
@@ -659,13 +776,16 @@
       el.feedbackBanner.innerHTML = `<strong>Probiere es noch einmal!</strong> ${hintMsg}`;
       el.checkBtn.textContent = 'Nochmal prüfen';
 
-      // Erstes falsches Feld direkt fokussieren
+      // Erstes falsches Feld direkt aktivieren
       const firstWrong = fieldChecks.find((f) => !f.ok);
       if (firstWrong) {
         const inp = document.getElementById(firstWrong.id);
         if (inp) {
-          inp.focus();
-          inp.select();
+          setActiveInput(inp);
+          if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+            inp.focus();
+            inp.select();
+          }
         }
       }
       return;
@@ -673,6 +793,7 @@
 
     // Endgültige Auswertung (richtig, Probearbeit oder 2. Versuch)
     fieldChecks.forEach((f) => markInput(f.id, f.ok, true));
+    lockNumpad(true);
     if (q.type === 'compare' || q.type === 'multiple_choice') {
       el.answerArea.querySelectorAll('.choice-btn').forEach((btn) => {
         btn.disabled = true;
