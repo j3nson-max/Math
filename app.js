@@ -699,20 +699,28 @@
     }
 
     if (q.type === 'neighbors') {
+      const gp = q.givenPos || 'center';
+      const cellLeft =
+        gp === 'left'
+          ? `<span class="book-table-center num">${q.left}</span>`
+          : `<input id="ans-left" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.leftLabel} links" />`;
+      const cellCenter =
+        gp === 'center'
+          ? `<span class="book-table-center num">${q.center}</span>`
+          : `<input id="ans-center" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.centerLabel || 'Z'} Mitte" />`;
+      const cellRight =
+        gp === 'right'
+          ? `<span class="book-table-center num">${q.right}</span>`
+          : `<input id="ans-right" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.rightLabel} rechts" />`;
+
       el.answerArea.innerHTML = `
         <div class="book-table">
           <div class="book-table-head">${q.leftLabel}</div>
           <div class="book-table-head">${q.centerLabel || 'Z'}</div>
           <div class="book-table-head">${q.rightLabel}</div>
-          <div class="book-table-cell">
-            <input id="ans-left" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.leftLabel} links" />
-          </div>
-          <div class="book-table-cell">
-            <span class="book-table-center num">${q.center}</span>
-          </div>
-          <div class="book-table-cell">
-            <input id="ans-right" class="num-input md" type="number" inputmode="numeric" placeholder="?" aria-label="${q.rightLabel} rechts" />
-          </div>
+          <div class="book-table-cell">${cellLeft}</div>
+          <div class="book-table-cell">${cellCenter}</div>
+          <div class="book-table-cell">${cellRight}</div>
         </div>
         ${
           q.askCloser
@@ -871,20 +879,44 @@
         inputData = { vals };
       }
     } else if (q.type === 'neighbors') {
-      const l = numVal('ans-left');
-      const r = numVal('ans-right');
-      if (l === null || r === null || (q.askCloser && !state.selectedCloser)) incomplete = true;
-      else {
-        const okL = l === q.expected.left;
-        const okR = r === q.expected.right;
-        const okC = !q.askCloser || state.selectedCloser === q.expected.closer;
-        isCorrect = okL && okR && okC;
-        userSummary = `${l} | ${q.center} | ${r}`;
-        inputData = { left: l, right: r, closer: state.selectedCloser };
-        fieldChecks.push(
-          { id: 'ans-left', ok: okL },
-          { id: 'ans-right', ok: okR }
-        );
+      const gp = q.givenPos || 'center';
+      if (gp === 'left') {
+        const c = numVal('ans-center');
+        const r = numVal('ans-right');
+        if (c === null || r === null) incomplete = true;
+        else {
+          const okMid = c === q.expected.center;
+          const okR = r === q.expected.right;
+          isCorrect = okMid && okR;
+          userSummary = `${q.left} | ${c} | ${r}`;
+          inputData = { center: c, right: r };
+          fieldChecks.push({ id: 'ans-center', ok: okMid }, { id: 'ans-right', ok: okR });
+        }
+      } else if (gp === 'right') {
+        const l = numVal('ans-left');
+        const c = numVal('ans-center');
+        if (l === null || c === null) incomplete = true;
+        else {
+          const okL = l === q.expected.left;
+          const okMid = c === q.expected.center;
+          isCorrect = okL && okMid;
+          userSummary = `${l} | ${c} | ${q.right}`;
+          inputData = { left: l, center: c };
+          fieldChecks.push({ id: 'ans-left', ok: okL }, { id: 'ans-center', ok: okMid });
+        }
+      } else {
+        const l = numVal('ans-left');
+        const r = numVal('ans-right');
+        if (l === null || r === null || (q.askCloser && !state.selectedCloser)) incomplete = true;
+        else {
+          const okL = l === q.expected.left;
+          const okR = r === q.expected.right;
+          const okC = !q.askCloser || state.selectedCloser === q.expected.closer;
+          isCorrect = okL && okR && okC;
+          userSummary = `${l} | ${q.center} | ${r}`;
+          inputData = { left: l, right: r, closer: state.selectedCloser };
+          fieldChecks.push({ id: 'ans-left', ok: okL }, { id: 'ans-right', ok: okR });
+        }
       }
     } else if (q.type === 'calc_and_qs') {
       const res = numVal('ans-res');
@@ -903,7 +935,11 @@
       }
     } else if (q.type === 'div_rest') {
       const qVal = numVal('ans-q');
-      const rVal = numVal('ans-r');
+      let rVal = numVal('ans-r');
+      // Wenn kein Rest bleibt (R 0), zählt auch ein leeres Rest-Feld als 0
+      if (qVal !== null && rVal === null && q.expected.r === 0) {
+        rVal = 0;
+      }
       if (qVal === null || rVal === null) incomplete = true;
       else {
         const okQ = qVal === q.expected.q;
@@ -1199,13 +1235,17 @@
         <div class="print-math">${q.tiles.map(() => '<span class="print-blank sm"></span>').join(' , ')}</div>`;
     }
     if (q.type === 'neighbors') {
+      const gp = q.givenPos || 'center';
       const closerLine = q.askCloser
         ? `<div class="print-subline">${q.closerQuestion} <span class="print-blank sm"></span></div>`
         : '';
+      const tdL = gp === 'left' ? `<td class="num"><strong>${q.left}</strong></td>` : '<td>&nbsp;</td>';
+      const tdC = gp === 'center' ? `<td class="num"><strong>${q.center}</strong></td>` : '<td>&nbsp;</td>';
+      const tdR = gp === 'right' ? `<td class="num"><strong>${q.right}</strong></td>` : '<td>&nbsp;</td>';
       return `
         <table class="print-mini-table">
           <thead><tr><th>${q.leftLabel}</th><th>${q.centerLabel || 'Z'}</th><th>${q.rightLabel}</th></tr></thead>
-          <tbody><tr><td>&nbsp;</td><td class="num"><strong>${q.center}</strong></td><td>&nbsp;</td></tr></tbody>
+          <tbody><tr>${tdL}${tdC}${tdR}</tr></tbody>
         </table>${closerLine}`;
     }
     if (q.type === 'calc_and_qs') {
@@ -1222,6 +1262,9 @@
     if (q.type === 'zerlegung') return `${q.expected.hVal} + ${q.expected.zVal} + ${q.expected.eVal}`;
     if (q.type === 'order') return q.expected.join(', ');
     if (q.type === 'neighbors') {
+      const gp = q.givenPos || 'center';
+      if (gp === 'left') return `${q.left} | ${q.expected.center} | ${q.expected.right}`;
+      if (gp === 'right') return `${q.expected.left} | ${q.expected.center} | ${q.right}`;
       const c = q.askCloser ? ` (näher: ${q.expected.closer === 'left' ? q.expected.left : q.expected.right})` : '';
       return `${q.expected.left} | ${q.center} | ${q.expected.right}${c}`;
     }
@@ -1528,9 +1571,11 @@
       return `<div style="margin-bottom:0.7rem;"><span class="order-direction-banner ${q.direction}">${dir}</span></div><div class="choice-grid">${q.tiles.map((t) => `<span class="order-tile num" style="cursor:default;">${t}</span>`).join('')}</div>`;
     }
     if (q.type === 'neighbors') {
-      const lv = liveInputVal('ans-left') || '?';
-      const rv = liveInputVal('ans-right') || '?';
-      return `<div class="book-table"><div class="book-table-head">${q.leftLabel}</div><div class="book-table-head">${q.centerLabel || 'Z'}</div><div class="book-table-head">${q.rightLabel}</div><div class="book-table-cell"><span class="book-table-center num">${lv}</span></div><div class="book-table-cell"><span class="book-table-center num">${q.center}</span></div><div class="book-table-cell"><span class="book-table-center num">${rv}</span></div></div>`;
+      const gp = q.givenPos || 'center';
+      const lv = gp === 'left' ? q.left : liveInputVal('ans-left') || '?';
+      const cv = gp === 'center' ? q.center : liveInputVal('ans-center') || '?';
+      const rv = gp === 'right' ? q.right : liveInputVal('ans-right') || '?';
+      return `<div class="book-table"><div class="book-table-head">${q.leftLabel}</div><div class="book-table-head">${q.centerLabel || 'Z'}</div><div class="book-table-head">${q.rightLabel}</div><div class="book-table-cell"><span class="book-table-center num">${lv}</span></div><div class="book-table-cell"><span class="book-table-center num">${cv}</span></div><div class="book-table-cell"><span class="book-table-center num">${rv}</span></div></div>`;
     }
     if (q.type === 'calc_and_qs') {
       const res = liveInputVal('ans-res');
