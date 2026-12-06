@@ -563,16 +563,18 @@ input[type="number"],
   text-align: center;
 }
 
-/* Zahlenstrahl */
+/* Zahlenstrahl — immer komplett sichtbar ohne Scrollen (auch auf iPhone) */
 .numberline-wrap {
   width: 100%;
-  overflow-x: auto;
-  padding: 0.25rem 0;
+  background: var(--bg-page);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.4rem 0.5rem;
+  overflow: hidden;
 }
 
 .numberline-svg {
   width: 100%;
-  min-width: 440px;
+  min-width: 0;
   height: auto;
   display: block;
 }
@@ -1470,7 +1472,7 @@ body.car-mode .geheimschrift-legend {
 }
 
 body.car-mode .numberline-svg {
-  min-width: 720px;
+  min-width: 0;
 }
 
 body.car-mode .story-card {
