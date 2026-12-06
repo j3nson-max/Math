@@ -127,51 +127,63 @@
 
   function renderNumberLineSVG(minVal, maxVal, targetVal, showLabelStep) {
     const step = showLabelStep || 10;
-    const padL = 32;
-    const padR = 32;
-    const width = 560;
-    const height = 115;
-    const lineY = 72;
+    const padL = 28;
+    const padR = 28;
+    const width = 420;
+    const height = 132;
+    const lineY = 84;
     const span = maxVal - minVal;
     const toX = (v) => padL + ((v - minVal) / span) * (width - padL - padR);
 
     let ticks = [];
     for (let v = minVal; v <= maxVal; v++) {
       const x = toX(v);
-      let tickH = 8;
-      let strokeW = 1.2;
-      let color = '#64748b';
-      if (v % step === 0) {
-        tickH = 20;
-        strokeW = 2.4;
-        color = '#1e293b';
+      const isTarget = v === targetVal;
+      const isTen = v % step === 0;
+      const isFive = !isTen && v % 5 === 0;
+
+      let tickH = 11;
+      let strokeW = 1.8;
+      let color = '#9c8fa3';
+
+      if (isTen) {
+        tickH = 27;
+        strokeW = 4.6;
+        color = '#2b2330';
         ticks.push(
-          `<text x="${x}" y="${lineY + 28}" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="14" font-weight="700" fill="#1e293b">${v}</text>`
+          `<text x="${x}" y="${lineY + 32}" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="16" font-weight="700" fill="#2b2330">${v}</text>`
         );
-      } else if (v % 5 === 0) {
-        tickH = 14;
-        strokeW = 1.8;
-        color = '#334155';
+      } else if (isFive) {
+        tickH = 19;
+        strokeW = 3.2;
+        color = '#6b5e72';
       }
+
+      if (isTarget) {
+        color = '#dc2626';
+        strokeW = Math.max(strokeW, 3.2);
+      }
+
       ticks.push(
-        `<line x1="${x}" y1="${lineY - tickH}" x2="${x}" y2="${lineY}" stroke="${color}" stroke-width="${strokeW}"/>`
+        `<line x1="${x}" y1="${lineY - tickH}" x2="${x}" y2="${lineY}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>`
       );
     }
 
     const tx = toX(targetVal);
     const arrow = `
       <g>
-        <line x1="${tx}" y1="16" x2="${tx}" y2="${lineY - 24}" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
-        <polygon points="${tx - 6},${lineY - 26} ${tx + 6},${lineY - 26} ${tx},${lineY - 15}" fill="#dc2626"/>
-        <circle cx="${tx}" cy="12" r="9" fill="#dc2626"/>
-        <text x="${tx}" y="16" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11" font-weight="700" fill="#ffffff">?</text>
+        <line x1="${tx}" y1="22" x2="${tx}" y2="${lineY - 26}" stroke="#dc2626" stroke-width="3.6" stroke-linecap="round"/>
+        <polygon points="${tx - 7},${lineY - 29} ${tx + 7},${lineY - 29} ${tx},${lineY - 17}" fill="#dc2626"/>
+        <circle cx="${tx}" cy="15" r="11" fill="#dc2626"/>
+        <text x="${tx}" y="20" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="13" font-weight="700" fill="#ffffff">?</text>
+        <circle cx="${tx}" cy="${lineY}" r="4.2" fill="#dc2626"/>
       </g>
     `;
 
     return `
       <div class="numberline-wrap">
         <svg class="numberline-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Zahlenstrahl von ${minVal} bis ${maxVal}">
-          <line x1="${padL - 10}" y1="${lineY}" x2="${width - padR + 10}" y2="${lineY}" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="${padL - 10}" y1="${lineY}" x2="${width - padR + 10}" y2="${lineY}" stroke="#2b2330" stroke-width="3.2" stroke-linecap="round"/>
           ${ticks.join('')}
           ${arrow}
         </svg>
