@@ -1949,10 +1949,11 @@ body.kb-open #question-ref {
   display: none;
 }
 
-/* Querformat-Tablet (z. B. Fire HD 10): Grafik links, Eingabe rechts */
-@media (min-width: 720px) {
+/* Nur im echten Querformat auf Tablets (z. B. Fire HD 10 Querformat): Grafik links, Eingabe rechts.
+   Im Hochformat (Vertikal) bleiben Grafik und H|Z|E|Zahl immer sauber untereinander mit voller Breite! */
+@media (min-width: 820px) and (orientation: landscape) {
   body.kb-open .practice-shell {
-    max-width: 960px;
+    max-width: 1020px;
   }
 
   body.kb-open .question-body {
@@ -1963,7 +1964,7 @@ body.kb-open #question-ref {
   }
 
   body.kb-open .question-visual {
-    flex: 1.25 1 0;
+    flex: 1.1 1 0;
     margin-bottom: 0;
     min-width: 0;
   }
@@ -1972,7 +1973,21 @@ body.kb-open #question-ref {
     flex: 1 1 0;
     min-width: 0;
   }
+
+  body.kb-open .hze-table.with-zahl {
+    max-width: 100%;
+  }
+
+  body.kb-open .hze-cell {
+    padding: 0.35rem 0.2rem;
+  }
+
+  body.kb-open .hze-cell .num-input {
+    font-size: 1.15rem;
+    padding: 0.35rem 0.15rem;
+  }
 }
+
 
 
 
