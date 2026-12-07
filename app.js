@@ -1432,7 +1432,20 @@
       )
       .join('');
 
+    const isIosStandalone = Boolean(window.navigator && window.navigator.standalone);
+    const previewHint = isIosStandalone
+      ? 'Hinweis (iPhone Home-Bildschirm): Tippe auf „Teilen / Drucken“ → Drucken oder „In Dateien sichern“.'
+      : 'Tipp fürs iPhone: Im Druckdialog die Vorschau mit zwei Fingern aufziehen → Teilen → „In Dateien sichern“ (PDF).';
+
     printSheet.innerHTML = `
+      <div class="print-preview-bar" role="region" aria-label="Druckansicht">
+        <div class="print-preview-actions">
+          <button type="button" id="print-back-btn" class="btn btn-quiet">← Zurück</button>
+          <button type="button" id="print-now-btn" class="btn btn-primary">Drucken / PDF</button>
+          <button type="button" id="print-share-btn" class="btn btn-secondary">Teilen</button>
+        </div>
+        <div class="print-preview-hint">${previewHint}</div>
+      </div>
       <div class="print-page">
         <div class="print-header">
           <div>
@@ -1452,10 +1465,60 @@
       </div>
     `;
 
+    function exitPrintPreview() {
+      document.body.classList.remove('print-preview-mode');
+    }
+
+    function exportPrintableHtml() {
+      const sheetClone = printSheet.cloneNode(true);
+      const bar = sheetClone.querySelector('.print-preview-bar');
+      if (bar) bar.remove();
+      const cssHref = new URL('styles.css', window.location.href).href;
+      const docHtml = `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mathe Probearbeit (${today})</title><link rel="stylesheet" href="${cssHref}"><style>body{background:#fff;margin:0;padding:12px;}.print-sheet{display:block!important;}</style></head><body><div class="print-sheet">${sheetClone.innerHTML}</div></body></html>`;
+      const fileName = `Mathe-Probearbeit-${today.replace(/\./g, '-')}.html`;
+      try {
+        const file = new File([docHtml], fileName, { type: 'text/html' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ title: `Mathe Probearbeit (${today})`, files: [file] }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    const backBtn = document.getElementById('print-back-btn');
+    const nowBtn = document.getElementById('print-now-btn');
+    const shareBtn = document.getElementById('print-share-btn');
+    if (backBtn) backBtn.addEventListener('click', exitPrintPreview);
+    if (nowBtn) {
+      nowBtn.addEventListener('click', () => {
+        // Synchron im Click-Handler (wichtig für iOS Safari!)
+        window.print();
+      });
+    }
+    if (shareBtn) shareBtn.addEventListener('click', exportPrintableHtml);
+
     closeParentModal();
-    setTimeout(() => {
-      window.print();
-    }, 120);
+    document.body.classList.add('print-preview-mode');
+    window.scrollTo(0, 0);
+
+    // Synchroner Layout-Flush + direkter Aufruf von window.print() ohne setTimeout
+    // (iOS Safari blockiert window.print() innerhalb von setTimeout!)
+    void printSheet.offsetHeight;
+    if (!isIosStandalone) {
+      try {
+        window.print();
+      } catch (_) {}
+    }
   }
 
   function openParentModal() {
