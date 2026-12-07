@@ -1785,6 +1785,29 @@ body.car-mode .question-ref {
 
 .live-dot.online {
   background: var(--ok);
+  box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
+  animation: livePulse 2s ease-out infinite;
+}
+
+@keyframes livePulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
+  }
+  70% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 7px rgba(21, 128, 61, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot.online {
+    animation: none;
+  }
 }
 
 .live-dot.connecting {
