@@ -18,6 +18,7 @@
   const PING_INTERVAL_MS = 18000;
   const PONG_TIMEOUT_MS = 12000;
   const SYNC_REFRESH_MS = 35000;
+  const HOST_STALE_MS = 42000;
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8');
@@ -163,12 +164,15 @@
     let pingTimer = null;
     let pongDeadlineTimer = null;
     let syncRefreshTimer = null;
+    let hostWatchdogTimer = null;
     let wakeLock = null;
 
     let latestRetainedPayload = null;
     let lastTs = 0;
     let lastMessageAt = 0;
     let lastReqHandledAt = 0;
+    let hostOnline = false;
+    let lastHostLiveAt = 0;
 
     async function acquireWakeLock() {
       if (role !== 'viewer' || closedByUser) return;
@@ -198,6 +202,7 @@
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
       if (pongDeadlineTimer) { clearTimeout(pongDeadlineTimer); pongDeadlineTimer = null; }
       if (syncRefreshTimer) { clearInterval(syncRefreshTimer); syncRefreshTimer = null; }
+      if (hostWatchdogTimer) { clearInterval(hostWatchdogTimer); hostWatchdogTimer = null; }
     }
 
     function sendRaw(bytes) {
@@ -224,6 +229,11 @@
       }
     }
 
+    function sendHostPing() {
+      if (closedByUser || role !== 'host' || !isConnected) return;
+      sendRaw(buildPublishPacket(topic, JSON.stringify({ kind: 'ping', ts: Date.now() }), false));
+    }
+
     function startHeartbeat() {
       if (pingTimer) clearInterval(pingTimer);
       pingTimer = setInterval(() => {
@@ -232,12 +242,31 @@
           forceReconnect();
           return;
         }
+        if (role === 'host') {
+          sendHostPing();
+        }
         if (pongDeadlineTimer) clearTimeout(pongDeadlineTimer);
         pongDeadlineTimer = setTimeout(() => {
           // Keine PINGRESP-Antwort -> stille/tote Verbindung (z. B. Fire TV Stick / NAT)
           if (!closedByUser) forceReconnect();
         }, PONG_TIMEOUT_MS);
       }, PING_INTERVAL_MS);
+
+      if (role === 'viewer' && !hostWatchdogTimer) {
+        hostWatchdogTimer = setInterval(() => {
+          if (closedByUser || !isConnected) return;
+          const silenceMs = lastHostLiveAt > 0 ? Date.now() - lastHostLiveAt : Infinity;
+          if (hostOnline && silenceMs >= HOST_STALE_MS) {
+            hostOnline = false;
+            onStatus('host_offline');
+            sendStateRequest();
+          } else if (hostOnline && silenceMs >= 26000) {
+            sendStateRequest();
+          } else if (!hostOnline) {
+            sendStateRequest();
+          }
+        }, 8000);
+      }
 
       if (role === 'viewer' && !syncRefreshTimer) {
         syncRefreshTimer = setInterval(() => {
@@ -250,7 +279,7 @@
     }
 
     function handleMqttPacket(type, flags, body) {
-      // Jedes eingehende Paket bestätigt, dass die Verbindung lebt
+      // Jedes eingehende Paket bestätigt, dass die Broker-Verbindung lebt
       if (pongDeadlineTimer) {
         clearTimeout(pongDeadlineTimer);
         pongDeadlineTimer = null;
@@ -263,22 +292,25 @@
           isConnected = true;
           consecutiveFailures = 0;
           brokerFailures = 0;
-          onStatus('connected');
           startHeartbeat();
 
           if (role === 'viewer') {
+            hostOnline = false;
+            onStatus('waiting_host');
             packetId = (packetId % 65535) + 1;
             sendRaw(buildSubscribePacket(packetId, topic));
-            // Nach kurzer Pause aktuellen Stand aktiv anfordern (falls retained veraltet/leer)
+            // Sofort aktuellen Stand vom Host anfordern -> erst Antwort schaltet auf grün
             setTimeout(() => {
               if (!closedByUser && isConnected) sendStateRequest();
-            }, 350);
+            }, 250);
           } else {
+            onStatus('connected');
             packetId = (packetId % 65535) + 1;
             sendRaw(buildSubscribePacket(packetId, reqTopic));
             if (latestRetainedPayload) {
               sendRaw(buildPublishPacket(topic, latestRetainedPayload, true));
             }
+            sendHostPing();
           }
         } else {
           forceReconnect();
@@ -293,6 +325,7 @@
         if (2 + topicLen > body.length) return;
         const msgTopic = decoder.decode(body.subarray(2, 2 + topicLen));
         const qos = (flags >> 1) & 0x03;
+        const isRetained = (flags & 0x01) === 1;
         let payloadStart = 2 + topicLen;
         if (qos > 0) payloadStart += 2;
         if (payloadStart > body.length) return;
@@ -306,6 +339,8 @@
             onRequestState();
           } else if (latestRetainedPayload) {
             sendRaw(buildPublishPacket(topic, latestRetainedPayload, true));
+          } else {
+            sendHostPing();
           }
           return;
         }
@@ -314,8 +349,28 @@
           lastMessageAt = Date.now();
           try {
             const data = JSON.parse(text);
-            if (data && typeof data.ts === 'number' && data.ts < lastTs) return;
-            if (data && typeof data.ts === 'number') lastTs = data.ts;
+            if (!data) return;
+
+            if (data.kind === 'host_offline') {
+              hostOnline = false;
+              onStatus('host_offline');
+              return;
+            }
+
+            // Nur echte Live-Pakete (nicht retained aus dem Broker-Speicher) bestätigen,
+            // dass der Host aktuell tatsächlich verbunden ist!
+            if (!isRetained) {
+              lastHostLiveAt = Date.now();
+              if (!hostOnline) {
+                hostOnline = true;
+                onStatus('connected');
+              }
+            }
+
+            if (data.kind === 'ping') return;
+
+            if (typeof data.ts === 'number' && data.ts < lastTs) return;
+            if (typeof data.ts === 'number') lastTs = data.ts;
             onMessage(data);
           } catch (_) {}
         }
@@ -326,6 +381,7 @@
       if (closedByUser) return;
       clearTimers();
       isConnected = false;
+      hostOnline = false;
       onStatus('reconnecting');
 
       consecutiveFailures += 1;
@@ -424,6 +480,8 @@
           forceReconnect();
         } else if (role === 'viewer') {
           sendStateRequest();
+        } else {
+          sendHostPing();
         }
       }
     }
@@ -439,10 +497,14 @@
     }
 
     function stop() {
+      if (role === 'host' && isConnected) {
+        sendRaw(buildPublishPacket(topic, JSON.stringify({ kind: 'host_offline', ts: Date.now() }), false));
+      }
       closedByUser = true;
       clearTimers();
       releaseWakeLock();
       isConnected = false;
+      hostOnline = false;
       if (ws) {
         try { ws.onclose = null; ws.onerror = null; ws.onmessage = null; ws.close(); } catch (_) {}
         ws = null;
