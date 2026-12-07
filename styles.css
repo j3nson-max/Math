@@ -1818,6 +1818,23 @@ body.car-mode .question-ref {
   background: #dc2626;
 }
 
+.app-version {
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  opacity: 0.75;
+  margin-top: 1.1rem;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+@media print {
+  .app-version {
+    display: none !important;
+  }
+}
+
 .live-math {
   text-align: center;
   margin: 0.5rem 0;
