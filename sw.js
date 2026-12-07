@@ -3,7 +3,7 @@
    Immer aktuellste Version bei Netzverbindung (no-cache Revalidation) + Offline-Fallback
    ========================================================================== */
 
-const CACHE_NAME = 'mathe-kl3-v36';
+const CACHE_NAME = 'mathe-kl3-v37';
 const APP_SHELL = [
   './',
   './index.html',
