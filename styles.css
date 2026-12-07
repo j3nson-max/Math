@@ -2077,11 +2077,6 @@ body.car-mode .live-child-status {
   gap: 0.5rem;
 }
 
-body.kb-open #practice-action-row {
-  margin-top: 0.85rem;
-  padding-top: 0.75rem;
-}
-
 body.kb-open #clear-field-btn {
   display: inline-flex !important;
 }
@@ -2212,15 +2207,6 @@ body.kb-open #clear-field-btn {
   font-size: 0.98rem;
 }
 
-body.kb-open .practice-meta-row {
-  margin-bottom: 0.35rem;
-}
-
-body.kb-open .meta-chip {
-  font-size: 0.72rem;
-  padding: 0.16rem 0.5rem;
-}
-
 /* Smiley-Glückwunsch-Modal */
 .smiley-reward-emoji {
   font-size: 4.2rem;
@@ -2240,93 +2226,14 @@ body.kb-open .meta-chip {
   }
 }
 
-/* ==========================================================================
-   Kompakt-Modus bei geöffneter Tastatur (z. B. Fire Tablet 10 im Querformat)
-   Nutzt die volle Breite & stellt Grafik + Eingabe nebeneinander dar
-   ========================================================================== */
-
+/* Ruhige Darstellung bei geöffneter Tastatur:
+   Kein Verkleinern, kein Springen – nur zusätzlicher Scroll-Puffer ganz unten */
 .question-body {
   display: block;
 }
 
 body.kb-open .app-main {
-  padding-top: 0.45rem;
-  padding-bottom: calc(5.5rem + var(--kb-offset, 0px));
-}
-
-body.kb-open.kb-tight .question-card {
-  padding: 0.7rem 0.95rem;
-}
-
-body.kb-open.kb-tight .question-prompt {
-  font-size: 1rem;
-  margin-bottom: 0.45rem;
-}
-
-body.kb-open.kb-tight .question-visual {
-  margin-bottom: 0.45rem;
-}
-
-body.kb-open.kb-tight .tafel-grid {
-  max-width: 195px;
-}
-
-body.kb-open.kb-tight .tausenderfeld-box svg {
-  max-height: 70px;
-}
-
-body.kb-open.kb-tight #practice-action-row {
-  padding-top: 0.45rem;
-  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom));
-}
-
-body.kb-open .focus-bar {
-  margin-bottom: 0.5rem;
-}
-
-body.kb-open .question-card {
-  padding: 0.9rem 1.25rem;
-}
-
-body.kb-open .question-prompt {
-  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
-  margin-bottom: 0.65rem;
-}
-
-body.kb-open .question-visual {
-  margin-bottom: 0.65rem;
-}
-
-body.kb-open .geheimschrift-box,
-body.kb-open .tausenderfeld-box {
-  padding: 0.65rem 0.75rem;
-  gap: 0.35rem;
-}
-
-body.kb-open .geheimschrift-box svg {
-  max-height: 68px;
-}
-
-body.kb-open .tafel-grid {
-  max-width: 240px;
-}
-
-body.kb-open .numberline-wrap {
-  padding: 0.35rem 0.3rem 0.25rem;
-}
-
-body.kb-open .numberline-svg {
-  max-height: 100px;
-}
-
-body.kb-open .story-card {
-  padding: 0.7rem 0.95rem;
-  font-size: 0.96rem;
-  line-height: 1.45;
-}
-
-body.kb-open #question-ref {
-  display: none;
+  padding-bottom: calc(4rem + var(--kb-offset, 0px));
 }
 
 /* Nur im echten Querformat auf Tablets (z. B. Fire HD 10 Querformat): Grafik links, Eingabe rechts.
