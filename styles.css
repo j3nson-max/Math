@@ -2067,6 +2067,61 @@ body.kb-open #clear-field-btn {
   color: var(--ok);
 }
 
+.topic-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.topic-medal {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.practice-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.meta-chip.streak {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.medal-unlock {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(21, 128, 61, 0.2);
+  font-size: 0.98rem;
+}
+
+body.kb-open .practice-meta-row {
+  margin-bottom: 0.35rem;
+}
+
+body.kb-open .meta-chip {
+  font-size: 0.72rem;
+  padding: 0.16rem 0.5rem;
+}
+
 /* Smiley-Glückwunsch-Modal */
 .smiley-reward-emoji {
   font-size: 4.2rem;
