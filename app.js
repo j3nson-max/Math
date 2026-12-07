@@ -285,6 +285,7 @@
   /* ---------- Ansichts-Wechsel ---------- */
 
   function showView(name) {
+    document.body.classList.toggle('live-view-active', name === 'live');
     el.siteHeader.classList.toggle('hidden', name === 'practice' || name === 'live');
     el.viewHome.classList.toggle('hidden', name !== 'home');
     el.viewPractice.classList.toggle('hidden', name !== 'practice');
