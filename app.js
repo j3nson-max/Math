@@ -1449,7 +1449,7 @@
         <div class="print-header">
           <div>
             <h1>Mathe Klasse 3 — Probearbeit</h1>
-            <div class="print-subtitle">2. Lernzielkontrolle · Zahlenraum bis 1 000</div>
+            <div class="print-subtitle">2. Lernzielkontrolle · Zahlenraum bis 1 000 · Niveau: ${({ easy: 'Leicht', normal: 'Buch-Niveau', hard: 'Knifflig' })[MatheData.getDifficulty()] || 'Buch-Niveau'}</div>
           </div>
           <div class="print-meta">
             <div>Name: _______________________</div>
@@ -1671,6 +1671,53 @@
 
   initSound();
   if (el.soundBtn) el.soundBtn.addEventListener('click', toggleSound);
+
+  /* ---------- Schwierigkeitsgrad (Elternbereich, global & gespeichert) ---------- */
+  const DIFFICULTY_KEY = 'mathe_kl3_difficulty';
+  const DIFFICULTY_DESCS = {
+    easy: 'Leicht: Glattere Zahlen, weniger 0-Fallen und leichtere 1×1-Reihen – alle Aufgabentypen bleiben gleich.',
+    normal: 'Buch-Niveau: Original-Mischung aus Mathebuch & Arbeitsheft. Gilt für Übungen, Probearbeit & Druckblatt.',
+    hard: 'Knifflig: Mehr 0-Stellen, Hunderterübergänge, Rückwärts-Tabellen & schwere 1×1-Paare (Prüfungs-Profi).'
+  };
+  const diffGroup = document.getElementById('difficulty-group');
+  const diffDesc = document.getElementById('difficulty-desc');
+
+  function applyDifficulty(level, persist) {
+    const clean = level === 'easy' || level === 'hard' ? level : 'normal';
+    if (MatheData && MatheData.setDifficulty) {
+      MatheData.setDifficulty(clean);
+    }
+    if (persist) {
+      try { localStorage.setItem(DIFFICULTY_KEY, clean); } catch (_) {}
+    }
+    if (diffGroup) {
+      diffGroup.querySelectorAll('.diff-btn').forEach((btn) => {
+        const active = btn.dataset.diff === clean;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (diffDesc) {
+      diffDesc.textContent = DIFFICULTY_DESCS[clean] || DIFFICULTY_DESCS.normal;
+    }
+  }
+
+  (function initDifficulty() {
+    let saved = 'normal';
+    try {
+      const v = localStorage.getItem(DIFFICULTY_KEY);
+      if (v === 'easy' || v === 'normal' || v === 'hard') saved = v;
+    } catch (_) {}
+    applyDifficulty(saved, false);
+  })();
+
+  if (diffGroup) {
+    diffGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('.diff-btn');
+      if (!btn || !btn.dataset.diff) return;
+      applyDifficulty(btn.dataset.diff, true);
+    });
+  }
 
   /* ---------- Großansicht / Tesla-Browser-Modus (A+) ---------- */
   const CAR_MODE_KEY = 'mathe_trainer_car_mode';
