@@ -2070,29 +2070,6 @@ body.car-mode .live-child-status {
   }
 }
 
-/* Immer sichtbarer Prüfen-CTA direkt in der bestehenden oberen Fokus-Leiste (0 px Platzverlust) */
-#practice-focus-bar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--bg-page);
-  padding: 0.3rem 0;
-}
-
-.focus-cta-btn {
-  padding: 0.42rem 0.95rem;
-  min-height: 36px;
-  font-size: 0.9rem;
-  flex-shrink: 0;
-}
-
-.focus-clear-btn {
-  padding: 0.35rem 0.6rem;
-  min-height: 36px;
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-
 .action-left,
 .action-right {
   display: flex;
@@ -2100,32 +2077,13 @@ body.car-mode .live-child-status {
   gap: 0.5rem;
 }
 
-body.kb-open #practice-focus-bar .focus-progress,
-body.kb-open #car-mode-toggle-focus {
-  display: none;
-}
-
-body.kb-open #clear-field-btn-top,
-body.kb-open #check-btn-top,
-body.cta-dock-top #check-btn-top {
-  display: inline-flex !important;
-}
-
-body.cta-dock-top #practice-focus-bar .focus-progress {
-  display: none;
-}
-
 body.kb-open #practice-action-row {
   margin-top: 0.85rem;
   padding-top: 0.75rem;
 }
 
-body.kb-open #hint-toggle-btn {
-  display: inline-flex;
-}
-
 body.kb-open #clear-field-btn {
-  display: none !important;
+  display: inline-flex !important;
 }
 
 /* ==========================================================================
