@@ -1722,15 +1722,45 @@
       qrBox.innerHTML = MatheQR.renderQrSvg(liveUrl, 160);
     }
 
+    const hostIndHome = document.getElementById('host-live-indicator-home');
+    const hostIndFocus = document.getElementById('host-live-indicator-focus');
+
+    function updateHostIndicators(st) {
+      const map = { connecting: 'Verbinde …', connected: 'Live verbunden', reconnecting: 'Verbinde neu …', offline: 'Aus' };
+      const label = map[st] || st;
+      const nice = MatheSync.formatCode(code);
+      if (syncEl.hostStatus) {
+        const badgeText = syncEl.hostStatus.querySelector('.sync-badge-text');
+        const badgeDot = syncEl.hostStatus.querySelector('.live-dot');
+        if (badgeText) badgeText.textContent = label;
+        else syncEl.hostStatus.textContent = label;
+        if (badgeDot) {
+          badgeDot.classList.remove('online', 'connecting', 'offline');
+          if (st === 'connected') badgeDot.classList.add('online');
+          else if (st === 'offline') badgeDot.classList.add('offline');
+          else badgeDot.classList.add('connecting');
+        }
+        syncEl.hostStatus.classList.toggle('ok', st === 'connected');
+      }
+      [hostIndHome, hostIndFocus].forEach((wrap) => {
+        if (!wrap) return;
+        const active = st !== 'offline';
+        wrap.classList.toggle('hidden', !active);
+        wrap.title = st === 'connected' ? `Live-Teilen aktiv · ${nice}` : `Live-Teilen: ${label}`;
+        const dot = wrap.querySelector('.live-dot');
+        if (dot) {
+          dot.classList.remove('online', 'connecting', 'offline');
+          if (st === 'connected') dot.classList.add('online');
+          else if (st === 'offline') dot.classList.add('offline');
+          else dot.classList.add('connecting');
+        }
+      });
+    }
+
     liveHost = MatheSync.createLiveClient({
       role: 'host',
       code,
-      onStatus: (st) => {
-        if (!syncEl.hostStatus) return;
-        const map = { connecting: 'Verbinde …', connected: 'Live verbunden', reconnecting: 'Verbinde neu …', offline: 'Aus' };
-        syncEl.hostStatus.textContent = map[st] || st;
-        syncEl.hostStatus.classList.toggle('ok', st === 'connected');
-      },
+      onStatus: updateHostIndicators,
       onRequestState: broadcastCurrentHostState
     });
 
@@ -1748,6 +1778,10 @@
     }
     if (syncEl.hostOff) syncEl.hostOff.classList.remove('hidden');
     if (syncEl.hostOn) syncEl.hostOn.classList.add('hidden');
+    ['host-live-indicator-home', 'host-live-indicator-focus'].forEach((id) => {
+      const wrap = document.getElementById(id);
+      if (wrap) wrap.classList.add('hidden');
+    });
   }
 
   function renderLivePayload(data) {
