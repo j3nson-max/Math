@@ -1484,18 +1484,33 @@
   el.checkBtn.addEventListener('click', checkAnswer);
   el.nextBtn.addEventListener('click', nextQuestion);
 
-  function toggleSound() {
-    state.soundOn = !state.soundOn;
-    const icon = state.soundOn ? '🔊' : '🔇';
-    [el.soundBtn, el.soundBtnFocus].forEach((btn) => {
-      if (!btn) return;
-      btn.setAttribute('aria-pressed', String(state.soundOn));
-      btn.textContent = icon;
-    });
+  const SOUND_KEY = 'mathe_kl3_sound_on';
+
+  function applySoundUi() {
+    if (!el.soundBtn) return;
+    el.soundBtn.setAttribute('aria-pressed', String(state.soundOn));
+    el.soundBtn.textContent = state.soundOn ? '🔊 Töne sind an' : '🔇 Töne sind aus';
   }
 
-  el.soundBtn.addEventListener('click', toggleSound);
-  if (el.soundBtnFocus) el.soundBtnFocus.addEventListener('click', toggleSound);
+  function initSound() {
+    try {
+      const saved = localStorage.getItem(SOUND_KEY);
+      if (saved === '0') state.soundOn = false;
+      else if (saved === '1') state.soundOn = true;
+    } catch (_) {}
+    applySoundUi();
+  }
+
+  function toggleSound() {
+    state.soundOn = !state.soundOn;
+    try {
+      localStorage.setItem(SOUND_KEY, state.soundOn ? '1' : '0');
+    } catch (_) {}
+    applySoundUi();
+  }
+
+  initSound();
+  if (el.soundBtn) el.soundBtn.addEventListener('click', toggleSound);
 
   /* ---------- Großansicht / Tesla-Browser-Modus (A+) ---------- */
   const CAR_MODE_KEY = 'mathe_trainer_car_mode';
