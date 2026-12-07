@@ -1887,6 +1887,131 @@ body.car-mode .question-ref {
   color: var(--err);
 }
 
+/* ==========================================================================
+   TV- & Widescreen-Optimierung für Live-View (z. B. 40"+ TV über Fire TV Stick)
+   - Overscan-Schutz links/rechts (nichts am TV-Rand abgeschnitten)
+   - Passt Aufgabe, Grafik, Eingabe, Status & Musterlösung auf 1 TV-Bildschirm
+   ========================================================================== */
+
+body.live-view-active .app-main {
+  padding: 0.55rem clamp(1.35rem, 3.8vw, 2.75rem) 0.55rem;
+}
+
+body.live-view-active #view-live {
+  max-width: 1120px;
+}
+
+body.live-view-active #view-live .focus-bar {
+  margin-bottom: 0.5rem;
+}
+
+body.live-view-active #view-live .question-card {
+  padding: clamp(0.85rem, 2.2vh, 1.45rem) clamp(1.1rem, 2.6vw, 2rem) clamp(0.75rem, 1.8vh, 1.25rem);
+}
+
+body.live-view-active #view-live .question-prompt {
+  font-size: clamp(1.25rem, 2.5vw, 1.95rem);
+  margin-bottom: clamp(0.5rem, 1.5vh, 1rem);
+  line-height: 1.22;
+}
+
+body.live-view-active #view-live .question-visual {
+  margin-bottom: clamp(0.45rem, 1.2vh, 0.85rem);
+}
+
+body.live-view-active #view-live .geheimschrift-box,
+body.live-view-active #view-live .tausenderfeld-box {
+  padding: 0.5rem 0.75rem;
+  gap: 0.35rem;
+}
+
+body.live-view-active #view-live .geheimschrift-box svg {
+  max-height: 15vh;
+  width: auto;
+  max-width: 100%;
+}
+
+body.live-view-active #view-live .tausenderfeld-box svg {
+  max-height: 20vh;
+  width: auto;
+  max-width: 100%;
+}
+
+body.live-view-active #view-live .tafel-grid {
+  max-width: min(250px, 32vh);
+}
+
+body.live-view-active #view-live .numberline-wrap {
+  padding: 0.35rem 0.5rem;
+}
+
+body.live-view-active #view-live .numberline-svg {
+  max-height: 20vh;
+}
+
+body.live-view-active #view-live .story-card {
+  padding: 0.65rem 1rem;
+  font-size: clamp(1rem, 1.85vw, 1.35rem);
+  line-height: 1.35;
+}
+
+body.live-view-active #view-live .school-table {
+  font-size: clamp(0.8rem, 1.35vw, 0.95rem);
+  margin-top: 0.45rem;
+}
+
+body.live-view-active #view-live .school-table th,
+body.live-view-active #view-live .school-table td {
+  padding: 0.28rem 0.45rem;
+}
+
+body.live-view-active #view-live .compare-num {
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  padding: 0.4rem 1.25rem;
+  min-width: 115px;
+}
+
+body.live-view-active #view-live .compare-slot {
+  width: clamp(54px, 8vh, 72px);
+  height: clamp(54px, 8vh, 72px);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+}
+
+body.live-view-active #view-live .inline-math-row {
+  font-size: clamp(1.45rem, 2.8vw, 2.2rem);
+  gap: 0.55rem;
+}
+
+body.live-view-active #view-live .live-math {
+  margin: 0.3rem 0;
+}
+
+body.live-view-active #view-live .live-child-status {
+  margin-top: clamp(0.55rem, 1.5vh, 0.95rem);
+  padding: 0.5rem 0.9rem;
+  font-size: clamp(0.95rem, 1.65vw, 1.18rem);
+}
+
+body.live-view-active #view-live .hint-box {
+  margin-top: 0.55rem !important;
+  padding: 0.55rem 0.85rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.05rem);
+}
+
+body.live-view-active #view-live .action-row {
+  margin-top: clamp(0.55rem, 1.4vh, 0.9rem);
+  padding-top: clamp(0.45rem, 1.2vh, 0.75rem);
+}
+
+body.live-view-active #view-live .question-ref {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+
+body.live-view-active #view-live .app-version {
+  margin-top: 0.2rem;
+}
+
 body.car-mode .live-child-status {
   font-size: 1.35rem;
 }
