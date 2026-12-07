@@ -26,6 +26,9 @@
       <span class="brand-title">Mathe-Trainer</span>
     </button>
     <div class="header-actions">
+      <span id="host-live-indicator-home" class="host-live-dot hidden" title="Live-Teilen" aria-label="Live-Teilen Status">
+        <span class="live-dot"></span>
+      </span>
       <div class="star-pill" title="Gesammelte Smileys">
         <span class="smiley-icon" aria-hidden="true">😊</span>
         <span id="total-smileys" class="num">0</span>
@@ -68,7 +71,7 @@
 
       <p class="section-label">Themen bis 1 000 · max. 5 Punkte pro Thema</p>
       <div id="topic-grid" class="topic-grid"></div>
-      <div class="app-version" aria-label="App-Version">Version v36</div>
+      <div class="app-version" aria-label="App-Version">Version v37</div>
     </section>
 
     <!-- ================= FOKUS-MODUS (ÜBUNG / PROBEARBEIT) ================= -->
@@ -81,6 +84,9 @@
           <div id="practice-progress-fill" class="focus-progress-fill" style="width: 0%"></div>
         </div>
         <span id="step-indicator" class="focus-step num">1 / 8</span>
+        <span id="host-live-indicator-focus" class="host-live-dot hidden" title="Live-Teilen" aria-label="Live-Teilen Status">
+          <span class="live-dot"></span>
+        </span>
         <button type="button" id="car-mode-toggle-focus" class="icon-btn icon-text-btn" aria-pressed="false" aria-label="Großansicht an oder aus" title="Großansicht">
           A+
         </button>
@@ -160,7 +166,7 @@
         </div>
       </article>
       <p id="live-ref" class="question-ref"></p>
-      <div class="app-version" aria-label="App-Version">Version v36</div>
+      <div class="app-version" aria-label="App-Version">Version v37</div>
     </section>
   </main>
 
@@ -190,7 +196,7 @@
           <div class="sync-code-row">
             <span>Code:</span>
             <strong id="sync-code-display" class="num">---</strong>
-            <span id="sync-host-status" class="sync-badge">Verbinde …</span>
+            <span id="sync-host-status" class="sync-badge"><span class="live-dot connecting"></span><span class="sync-badge-text">Verbinde …</span></span>
           </div>
           <div id="sync-qr-box" class="sync-qr-box" aria-label="QR-Code zum Live-Teilen"></div>
           <div id="sync-url-display" class="sync-url"></div>
@@ -227,7 +233,7 @@
       <div class="modal-actions" style="margin-top:1rem;">
         <button type="button" id="parent-cancel-btn" class="btn btn-quiet">Schließen</button>
       </div>
-      <div class="app-version" style="margin-top:0.65rem;" aria-label="App-Version">Version v36</div>
+      <div class="app-version" style="margin-top:0.65rem;" aria-label="App-Version">Version v37</div>
     </div>
   </div>
 
