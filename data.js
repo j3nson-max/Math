@@ -17,6 +17,16 @@
     return a;
   };
 
+  let currentDifficulty = 'normal'; // 'easy' | 'normal' | 'hard'
+  function setDifficulty(level) {
+    if (level === 'easy' || level === 'normal' || level === 'hard') {
+      currentDifficulty = level;
+    }
+  }
+  function getDifficulty() {
+    return currentDifficulty;
+  }
+
   function quersumme(n) {
     return String(n)
       .split('')
@@ -426,14 +436,18 @@
   }
 
   function genSteckbriefe(forceTricky) {
-    const mode = forceTricky
-      ? pick(['vertauscht_null', 'geheimschrift', 'tausenderfeld', 'buendeln', 'zerlegung_null'])
-      : pick(['tausenderfeld', 'buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['tausenderfeld', 'buendeln', 'geheimschrift', 'vertauscht', 'zerlegung', 'zahlwort'])
+      : forceTricky
+        ? pick(['vertauscht_null', 'geheimschrift', 'tausenderfeld', 'buendeln', 'zerlegung_null'])
+        : pick(['tausenderfeld', 'buendeln', 'geheimschrift', 'vertauscht', 'vertauscht_null', 'zerlegung', 'zahlwort']);
 
     if (mode === 'tausenderfeld') {
-      const h = randInt(1, 5);
-      const z = Math.random() < 0.22 ? 0 : randInt(1, 9);
-      const e = Math.random() < 0.22 ? 0 : randInt(1, 9);
+      const h = isEasy ? randInt(1, 4) : randInt(1, 5);
+      const zeroP = isEasy ? 0 : currentDifficulty === 'hard' ? 0.35 : 0.22;
+      const z = Math.random() < zeroP ? 0 : randInt(1, isEasy ? 7 : 9);
+      const e = Math.random() < zeroP ? 0 : randInt(1, isEasy ? 8 : 9);
       const num = h * 100 + z * 10 + e;
       return {
         topicId: 'steckbriefe',
@@ -593,18 +607,27 @@
      ========================================================================== */
 
   function genZahlenstrahl(forceTricky) {
-    const mode = forceTricky
-      ? pick(['pfeil', 'ordnen_desc', 'schritte'])
-      : pick(['pfeil', 'pfeil', 'schritte', 'vergleichen', 'ordnen']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['pfeil', 'pfeil', 'schritte', 'vergleichen', 'ordnen'])
+      : forceTricky
+        ? pick(['pfeil', 'ordnen_desc', 'schritte'])
+        : pick(['pfeil', 'pfeil', 'schritte', 'vergleichen', 'ordnen']);
 
     if (mode === 'schritte') {
-      const stepType = pick([
-        { name: 'Einerschritten', delta: 1 },
-        { name: 'Fünferschritten', delta: 5 },
-        { name: 'Zehnerschritten', delta: 10 },
-        { name: 'Fünfzigerschritten', delta: 50 },
-        { name: 'Hunderterschritten', delta: 100 }
-      ]);
+      const stepType = isEasy
+        ? pick([
+            { name: 'Einerschritten', delta: 1 },
+            { name: 'Zehnerschritten', delta: 10 },
+            { name: 'Hunderterschritten', delta: 100 }
+          ])
+        : pick([
+            { name: 'Einerschritten', delta: 1 },
+            { name: 'Fünferschritten', delta: 5 },
+            { name: 'Zehnerschritten', delta: 10 },
+            { name: 'Fünfzigerschritten', delta: 50 },
+            { name: 'Hunderterschritten', delta: 100 }
+          ]);
       const back = Math.random() < 0.45;
       const d = back ? -stepType.delta : stepType.delta;
       let start;
@@ -750,9 +773,12 @@
      ========================================================================== */
 
   function genNachbarzahlen(forceTricky) {
-    const mode = forceTricky
-      ? pick(['vn_tricky', 'vn_reverse'])
-      : pick(['vn', 'vn_tricky', 'vn_reverse', 'nz', 'nh']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['vn', 'nz', 'nh'])
+      : forceTricky
+        ? pick(['vn_tricky', 'vn_reverse'])
+        : pick(['vn', 'vn_tricky', 'vn_reverse', 'nz', 'nh']);
 
     if (mode === 'vn_reverse') {
       const z = randInt(105, 995);
@@ -926,14 +952,19 @@
      ========================================================================== */
 
   function genRunden(forceTricky) {
-    const mode = forceTricky
-      ? pick(['zehner_tricky', 'hunderter_tricky'])
-      : pick(['zehner', 'zehner_tricky', 'hunderter', 'rueckwaerts']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['zehner', 'hunderter', 'rueckwaerts'])
+      : forceTricky
+        ? pick(['zehner_tricky', 'hunderter_tricky'])
+        : pick(['zehner', 'zehner_tricky', 'hunderter', 'rueckwaerts']);
 
     if (mode === 'zehner' || mode === 'zehner_tricky') {
-      const num = mode === 'zehner_tricky'
-        ? randInt(11, 98) * 10 + pick([4, 5, 8, 9])
-        : randInt(101, 994);
+      const num = isEasy
+        ? randInt(11, 88) * 10 + pick([1, 2, 3, 4, 6, 7, 8, 9])
+        : mode === 'zehner_tricky'
+          ? randInt(11, 98) * 10 + pick([4, 5, 8, 9])
+          : randInt(101, 994);
       const rounded = Math.round(num / 10) * 10;
       const e = num % 10;
       return {
@@ -1021,9 +1052,12 @@
      ========================================================================== */
 
   function genQuersumme(forceTricky) {
-    const mode = forceTricky
-      ? pick(['qs_null', 'rechnen_qs'])
-      : pick(['qs_normal', 'qs_null', 'rechnen_qs', 'finde_zahl']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['qs_normal', 'qs_normal', 'rechnen_qs', 'finde_zahl'])
+      : forceTricky
+        ? pick(['qs_null', 'rechnen_qs'])
+        : pick(['qs_normal', 'qs_null', 'rechnen_qs', 'finde_zahl']);
 
     if (mode === 'qs_null' || mode === 'qs_normal') {
       let num;
@@ -1223,12 +1257,15 @@
   }
 
   function genZahlenraetsel(forceTricky) {
-    const mode = forceTricky
-      ? pick(['tafel_bild', 'tafel_bild', 'tafel', 'hze_kette', 'bereich_null', 'quersumme_raetsel'])
-      : pick([
-          'tafel_bild', 'tafel_bild', 'curated', 'mitte', 'bereich_einer',
-          'gleich_ze', 'tafel', 'hze_kette', 'doppelt_haelfte', 'bereich_null', 'quersumme_raetsel'
-        ]);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['tafel_bild', 'tafel_bild', 'mitte', 'bereich_einer', 'gleich_ze', 'tafel'])
+      : forceTricky
+        ? pick(['tafel_bild', 'tafel_bild', 'tafel', 'hze_kette', 'bereich_null', 'quersumme_raetsel'])
+        : pick([
+            'tafel_bild', 'tafel_bild', 'curated', 'mitte', 'bereich_einer',
+            'gleich_ze', 'tafel', 'hze_kette', 'doppelt_haelfte', 'bereich_null', 'quersumme_raetsel'
+          ]);
 
     if (mode === 'tafel_bild') {
       const baseHundred = Math.random() < 0.85 ? randInt(1, 9) * 100 : 0;
@@ -1836,10 +1873,11 @@
     }
 
     // Dividieren mit Rest (AH S. 9 #2 — inkl. Aufgaben ohne Rest: R 0)
-    const divisors = [3, 4, 5, 6, 7, 8, 9];
+    const isEasy = currentDifficulty === 'easy';
+    const divisors = isEasy ? [2, 3, 4, 5] : currentDifficulty === 'hard' ? [6, 7, 8, 9] : [3, 4, 5, 6, 7, 8, 9];
     const div = pick(divisors);
-    const q = randInt(2, 9);
-    const r = Math.random() < 0.2 ? 0 : randInt(1, div - 1);
+    const q = isEasy ? randInt(2, 6) : randInt(2, 9);
+    const r = Math.random() < (isEasy ? 0.1 : 0.22) ? 0 : randInt(1, div - 1);
     const dividend = q * div + r;
     return {
       topicId: 'sachaufgaben',
@@ -1862,13 +1900,20 @@
      ========================================================================== */
 
   function genEinmaleins(forceTricky) {
-    const mode = forceTricky
-      ? pick(['mal_spezial', 'geteil_spezial', 'mal_knifflig', 'geteil_knifflig'])
-      : pick(['mal_normal', 'mal_normal', 'geteil_normal', 'geteil_normal', 'mal_spezial', 'geteil_spezial']);
+    const isEasy = currentDifficulty === 'easy';
+    const mode = isEasy
+      ? pick(['mal_normal', 'geteil_normal'])
+      : forceTricky
+        ? pick(['mal_spezial', 'geteil_spezial', 'mal_knifflig', 'geteil_knifflig'])
+        : pick(['mal_normal', 'mal_normal', 'geteil_normal', 'geteil_normal', 'mal_spezial', 'geteil_spezial']);
 
     if (mode === 'mal_normal' || mode === 'mal_knifflig') {
       let a, b;
-      if (mode === 'mal_knifflig') {
+      if (isEasy) {
+        a = randInt(2, 9);
+        b = pick([2, 3, 4, 5, 10]);
+        if (Math.random() < 0.5) { const tmp = a; a = b; b = tmp; }
+      } else if (mode === 'mal_knifflig') {
         const pair = pick([
           [6, 7], [7, 6], [6, 8], [8, 6], [6, 9], [9, 6],
           [7, 8], [8, 7], [7, 9], [9, 7], [8, 9], [9, 8],
@@ -1975,7 +2020,10 @@
 
     // geteil_normal oder geteil_knifflig
     let div, q;
-    if (mode === 'geteil_knifflig') {
+    if (isEasy) {
+      div = pick([2, 3, 4, 5, 10]);
+      q = randInt(2, 9);
+    } else if (mode === 'geteil_knifflig') {
       const pair = pick([
         [8, 8], [9, 9], [6, 9], [9, 6], [7, 8], [8, 7],
         [7, 9], [9, 7], [6, 7], [7, 6], [6, 8], [8, 6], [7, 7]
@@ -2513,8 +2561,16 @@
     if (modeId === 'probearbeit') {
       const list = [];
       TOPICS.forEach((t) => {
-        list.push(pickUniqueQuestion(t.id, false, blocked));
-        list.push(pickUniqueQuestion(t.id, true, blocked));
+        if (currentDifficulty === 'easy') {
+          list.push(pickUniqueQuestion(t.id, false, blocked));
+          list.push(pickUniqueQuestion(t.id, false, blocked));
+        } else if (currentDifficulty === 'hard') {
+          list.push(pickUniqueQuestion(t.id, true, blocked));
+          list.push(pickUniqueQuestion(t.id, true, blocked));
+        } else {
+          list.push(pickUniqueQuestion(t.id, false, blocked));
+          list.push(pickUniqueQuestion(t.id, true, blocked));
+        }
       });
       return list;
     }
@@ -2522,7 +2578,13 @@
     const TOPIC_COUNT = 50;
     const list = [];
     for (let i = 0; i < TOPIC_COUNT; i++) {
-      list.push(pickUniqueQuestion(modeId, i % 3 === 2, blocked));
+      const forceTricky =
+        currentDifficulty === 'easy'
+          ? false
+          : currentDifficulty === 'hard'
+            ? i % 4 !== 0
+            : i % 3 === 2;
+      list.push(pickUniqueQuestion(modeId, forceTricky, blocked));
     }
     return list;
   }
@@ -2634,6 +2696,8 @@
 
   global.MatheData = {
     TOPICS,
+    setDifficulty,
+    getDifficulty,
     quersumme,
     zahlZuWort,
     questionSignature,
