@@ -2629,7 +2629,67 @@ body.print-preview-mode .print-sheet {
   line-height: 1.35;
 }
 
+/* Hochkant-Sperre nur auf Touch-Handys & Tablets im Querformat
+   (Fire TV Stick, Tesla, PC, Live-View & Druckansicht bleiben frei im Querformat) */
+.portrait-lock-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg-page);
+  padding: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.portrait-lock-card {
+  max-width: 360px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem 1.5rem;
+  box-shadow: 0 12px 32px rgba(43, 35, 48, 0.08);
+}
+
+.portrait-lock-icon {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.75rem;
+  display: inline-block;
+  animation: rotateHint 2.2s ease-in-out infinite;
+}
+
+.portrait-lock-card h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+}
+
+.portrait-lock-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+@keyframes rotateHint {
+  0%, 20% { transform: rotate(-90deg); }
+  55%, 85% { transform: rotate(0deg); }
+  100% { transform: rotate(-90deg); }
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (hover: none) {
+  body:not(.live-view-active):not(.allow-landscape):not(.print-preview-mode) .portrait-lock-overlay {
+    display: flex;
+  }
+}
+
 @media print {
+  .portrait-lock-overlay {
+    display: none !important;
+  }
   @page {
     size: A4 portrait;
     margin: 12mm;
