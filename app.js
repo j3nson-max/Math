@@ -1522,13 +1522,24 @@
     }
   }
 
+  let savedScrollBeforeParent = 0;
+
   function openParentModal() {
     renderParentStats();
-    if (parentModal) parentModal.classList.remove('hidden');
+    if (parentModal) {
+      savedScrollBeforeParent = window.scrollY || 0;
+      document.body.classList.add('parent-modal-open');
+      parentModal.classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
   }
 
   function closeParentModal() {
     if (parentModal) parentModal.classList.add('hidden');
+    if (document.body.classList.contains('parent-modal-open')) {
+      document.body.classList.remove('parent-modal-open');
+      window.scrollTo(0, savedScrollBeforeParent);
+    }
   }
 
   function resetAllProgress() {
