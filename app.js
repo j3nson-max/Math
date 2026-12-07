@@ -423,16 +423,43 @@
     );
   }
 
+  let kbScrollTimer = null;
+
+  function ensureFocusedInputVisible() {
+    if (!focusedInput || !document.body.classList.contains('kb-open')) return;
+    const actionRow = document.getElementById('practice-action-row');
+    const vv = window.visualViewport;
+    const visibleTop = vv ? vv.offsetTop + 8 : 8;
+    const barRect = actionRow ? actionRow.getBoundingClientRect() : null;
+    const visibleBottom = barRect && barRect.top > 0
+      ? barRect.top - 12
+      : (vv ? vv.offsetTop + vv.height - 76 : window.innerHeight - 76);
+
+    const rect = focusedInput.getBoundingClientRect();
+    if (rect.bottom > visibleBottom) {
+      window.scrollBy({ top: rect.bottom - visibleBottom + 12, behavior: 'smooth' });
+    } else if (rect.top < visibleTop) {
+      window.scrollBy({ top: rect.top - visibleTop - 12, behavior: 'smooth' });
+    }
+  }
+
   function updateKbOffset() {
     if (!document.body.classList.contains('kb-open')) {
       document.documentElement.style.setProperty('--kb-offset', '0px');
+      document.body.classList.remove('kb-tight');
       return;
     }
     if (window.visualViewport) {
       const vv = window.visualViewport;
+      // Berücksichtigt Tastatur + zusätzliche Leisten (z. B. Android Passwörter/Standort/Toolbar)
       const offset = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
       document.documentElement.style.setProperty('--kb-offset', `${Math.round(offset)}px`);
+      document.body.classList.toggle('kb-tight', vv.height < 420);
+    } else {
+      document.body.classList.toggle('kb-tight', window.innerHeight < 420);
     }
+    clearTimeout(kbScrollTimer);
+    kbScrollTimer = setTimeout(ensureFocusedInputVisible, 90);
   }
 
   function setKeyboardOpen(open) {
@@ -444,6 +471,7 @@
     window.visualViewport.addEventListener('resize', updateKbOffset);
     window.visualViewport.addEventListener('scroll', updateKbOffset);
   }
+  window.addEventListener('resize', updateKbOffset);
 
   if (clearFieldBtn) {
     // pointerdown verhindert, dass das Feld beim Tippen den Fokus verliert
@@ -468,6 +496,14 @@
       const isLast = idx === inputs.length - 1;
       const isSingleDigit = ['ans-h', 'ans-z', 'ans-e'].includes(inp.id);
       inp.setAttribute('enterkeyhint', isLast ? 'done' : 'next');
+      // Unterdrückt unnötige Autofill-Leisten (Passwörter/Kreditkarte/Standort) auf Android & iOS
+      inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('autocapitalize', 'off');
+      inp.setAttribute('spellcheck', 'false');
+      inp.setAttribute('data-lpignore', 'true');
+      inp.setAttribute('data-1p-ignore', 'true');
+      inp.setAttribute('data-form-type', 'other');
 
       inp.addEventListener('focus', () => {
         focusedInput = inp;
@@ -479,12 +515,15 @@
         }
         if (isTouchViewport()) {
           setKeyboardOpen(true);
+          // Zwei Zeitpunkte: nach Tastatur-Start (120ms) und nach evtl. Extra-Leiste (380ms)
           setTimeout(() => {
             updateKbOffset();
-            try {
-              inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            } catch (_) {}
+            ensureFocusedInputVisible();
           }, 120);
+          setTimeout(() => {
+            updateKbOffset();
+            ensureFocusedInputVisible();
+          }, 380);
         }
       });
 
