@@ -2075,8 +2075,34 @@ body.kb-open #clear-field-btn {
 }
 
 body.kb-open .app-main {
-  padding-top: 0.5rem;
-  padding-bottom: 4.75rem;
+  padding-top: 0.45rem;
+  padding-bottom: calc(5.5rem + var(--kb-offset, 0px));
+}
+
+body.kb-open.kb-tight .question-card {
+  padding: 0.7rem 0.95rem;
+}
+
+body.kb-open.kb-tight .question-prompt {
+  font-size: 1rem;
+  margin-bottom: 0.45rem;
+}
+
+body.kb-open.kb-tight .question-visual {
+  margin-bottom: 0.45rem;
+}
+
+body.kb-open.kb-tight .tafel-grid {
+  max-width: 195px;
+}
+
+body.kb-open.kb-tight .tausenderfeld-box svg {
+  max-height: 70px;
+}
+
+body.kb-open.kb-tight #practice-action-row {
+  padding-top: 0.45rem;
+  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom));
 }
 
 body.kb-open .focus-bar {
