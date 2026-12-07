@@ -173,6 +173,7 @@
     let lastReqHandledAt = 0;
     let hostOnline = false;
     let lastHostLiveAt = 0;
+    let connectedAt = 0;
 
     async function acquireWakeLock() {
       if (role !== 'viewer' || closedByUser) return;
@@ -255,17 +256,24 @@
       if (role === 'viewer' && !hostWatchdogTimer) {
         hostWatchdogTimer = setInterval(() => {
           if (closedByUser || !isConnected) return;
-          const silenceMs = lastHostLiveAt > 0 ? Date.now() - lastHostLiveAt : Infinity;
+          const now = Date.now();
+          const silenceMs = lastHostLiveAt > 0 ? now - lastHostLiveAt : Infinity;
           if (hostOnline && silenceMs >= HOST_STALE_MS) {
             hostOnline = false;
+            connectedAt = now;
             onStatus('host_offline');
             sendStateRequest();
-          } else if (hostOnline && silenceMs >= 26000) {
+          } else if (hostOnline && silenceMs >= 25000) {
             sendStateRequest();
           } else if (!hostOnline) {
-            sendStateRequest();
+            if (BROKER_URLS.length > 1 && connectedAt > 0 && now - connectedAt >= 12000) {
+              // Kein Host auf diesem Broker gefunden -> anderen Broker probieren (verhindert Broker-Split)
+              switchBrokerNow();
+            } else {
+              sendStateRequest();
+            }
           }
-        }, 8000);
+        }, 6000);
       }
 
       if (role === 'viewer' && !syncRefreshTimer) {
@@ -290,6 +298,7 @@
         if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
         if (body.length >= 2 && body[1] === 0) {
           isConnected = true;
+          connectedAt = Date.now();
           consecutiveFailures = 0;
           brokerFailures = 0;
           startHeartbeat();
@@ -301,8 +310,11 @@
             sendRaw(buildSubscribePacket(packetId, topic));
             // Sofort aktuellen Stand vom Host anfordern -> erst Antwort schaltet auf grün
             setTimeout(() => {
-              if (!closedByUser && isConnected) sendStateRequest();
+              if (!closedByUser && isConnected && !hostOnline) sendStateRequest();
             }, 250);
+            setTimeout(() => {
+              if (!closedByUser && isConnected && !hostOnline) sendStateRequest();
+            }, 4000);
           } else {
             onStatus('connected');
             packetId = (packetId % 65535) + 1;
@@ -333,14 +345,13 @@
 
         if (role === 'host' && msgTopic === reqTopic) {
           const now = Date.now();
-          if (now - lastReqHandledAt < 1200) return;
+          if (now - lastReqHandledAt < 1000) return;
           lastReqHandledAt = now;
+          sendHostPing();
           if (onRequestState) {
             onRequestState();
           } else if (latestRetainedPayload) {
             sendRaw(buildPublishPacket(topic, latestRetainedPayload, true));
-          } else {
-            sendHostPing();
           }
           return;
         }
@@ -353,6 +364,7 @@
 
             if (data.kind === 'host_offline') {
               hostOnline = false;
+              connectedAt = Date.now();
               onStatus('host_offline');
               return;
             }
@@ -397,6 +409,21 @@
       }, delay);
     }
 
+    function switchBrokerNow() {
+      if (closedByUser || BROKER_URLS.length < 2) return;
+      clearTimers();
+      isConnected = false;
+      hostOnline = false;
+      if (ws) {
+        const old = ws;
+        ws = null;
+        try { old.onclose = null; old.onerror = null; old.onmessage = null; old.close(); } catch (_) {}
+      }
+      brokerIdx = (brokerIdx + 1) % BROKER_URLS.length;
+      brokerFailures = 0;
+      connect();
+    }
+
     function forceReconnect() {
       if (ws) {
         const old = ws;
@@ -429,7 +456,7 @@
         if (!isConnected && !closedByUser) {
           forceReconnect();
         }
-      }, 6500);
+      }, 10500);
 
       ws.onopen = () => {
         if (closedByUser) return;
