@@ -15,6 +15,7 @@
     questions: [],
     index: 0,
     attempts: 0,
+    streak: 0,
     checked: false,
     results: [],         // { question, isCorrect, userSummary }
     // Temporärer Eingabe-Zustand für Klick-Aufgaben
@@ -33,6 +34,28 @@
     '🤗', '😌', '🤠', '😋', '🧐',
     '😍', '😺', '😸', '😜', '🥹'
   ];
+  const TOPIC_MEDALS = [
+    { min: 5,  icon: '🥉', name: 'Bronze' },
+    { min: 10, icon: '🥈', name: 'Silber' },
+    { min: 15, icon: '🥇', name: 'Gold' },
+    { min: 25, icon: '💎', name: 'Diamant' }
+  ];
+
+  function getTopicMedalInfo(correctCount) {
+    const c = Number(correctCount) || 0;
+    let current = null;
+    let next = null;
+    for (let i = 0; i < TOPIC_MEDALS.length; i++) {
+      if (c >= TOPIC_MEDALS[i].min) current = TOPIC_MEDALS[i];
+      else if (!next) next = TOPIC_MEDALS[i];
+    }
+    return {
+      correct: c,
+      current,
+      next,
+      remaining: next ? next.min - c : 0
+    };
+  }
 
   function loadProgress() {
     try {
@@ -110,6 +133,10 @@
     if (!state.progress.topics[topicId]) {
       state.progress.topics[topicId] = { solved: 0, correct: 0 };
     }
+    const prevCorrect = state.progress.topics[topicId].correct || 0;
+    const prevMedal = getTopicMedalInfo(prevCorrect).current;
+    let unlockedMedal = null;
+
     state.progress.topics[topicId].solved += 1;
     if (!isCorrect && tag) {
       if (!state.progress.mistakes || typeof state.progress.mistakes !== 'object') {
@@ -119,6 +146,10 @@
     }
     if (isCorrect) {
       state.progress.topics[topicId].correct += 1;
+      const newMedal = getTopicMedalInfo(state.progress.topics[topicId].correct).current;
+      if (newMedal && (!prevMedal || newMedal.min > prevMedal.min)) {
+        unlockedMedal = newMedal;
+      }
 
       let counted = false;
       if (state.isExam) {
@@ -141,11 +172,12 @@
         saveProgress();
         updateSmileyHeader();
         showSmileyReward(nextEmoji, state.progress.smileys.length);
-        return;
+        return unlockedMedal;
       }
     }
     saveProgress();
     updateSmileyHeader();
+    return unlockedMedal;
   }
 
   function addToReviewQueue(q) {
@@ -305,13 +337,21 @@
       const isFull = cycleCount >= MAX_PER_TOPIC;
       const cls = isFull ? 'is-full' : cycleCount > 0 ? 'has-stars' : '';
       const badge = isFull ? `${cycleCount}/${MAX_PER_TOPIC} ✓` : `${cycleCount}/${MAX_PER_TOPIC}`;
+      const topicCorrect = ((state.progress.topics || {})[t.id] || {}).correct || 0;
+      const medal = getTopicMedalInfo(topicCorrect).current;
+      const medalHtml = medal
+        ? `<span class="topic-medal" title="${medal.name} (${topicCorrect} richtig)">${medal.icon}</span>`
+        : '';
       return `
         <button class="topic-card" type="button" data-topic="${t.id}" id="topic-card-${t.id}">
           <div class="topic-card-main">
             <h3 class="topic-title">${t.shortTitle}</h3>
             <p class="topic-desc">${t.desc}</p>
           </div>
-          <span class="topic-stat ${cls} num">${badge}</span>
+          <div class="topic-badges">
+            ${medalHtml}
+            <span class="topic-stat ${cls} num">${badge}</span>
+          </div>
         </button>
       `;
     }).join('');
@@ -319,6 +359,37 @@
     el.topicGrid.querySelectorAll('.topic-card').forEach((btn) => {
       btn.addEventListener('click', () => startSession(btn.dataset.topic));
     });
+  }
+
+  function updatePracticeMetaRow() {
+    const row = document.getElementById('practice-meta-row');
+    const goalEl = document.getElementById('practice-medal-goal');
+    const streakEl = document.getElementById('practice-streak');
+    if (!row || !goalEl) return;
+
+    if (state.isExam || state.mode === 'wiederholung' || !state.mode) {
+      row.classList.add('hidden');
+      return;
+    }
+
+    const topicCorrect = ((state.progress.topics || {})[state.mode] || {}).correct || 0;
+    const info = getTopicMedalInfo(topicCorrect);
+    if (info.next) {
+      const prefix = info.current ? `${info.current.icon} ${info.current.name} · ` : '';
+      goalEl.textContent = `${prefix}Noch ${info.remaining} bis ${info.next.name} ${info.next.icon}`;
+    } else {
+      goalEl.textContent = `💎 Diamant · ${info.correct} richtig`;
+    }
+
+    if (streakEl) {
+      if (state.streak >= 3) {
+        streakEl.textContent = `🔥 ${state.streak} in Folge`;
+        streakEl.classList.remove('hidden');
+      } else {
+        streakEl.classList.add('hidden');
+      }
+    }
+    row.classList.remove('hidden');
   }
 
   /* ---------- Session starten ---------- */
@@ -330,6 +401,7 @@
     state.isExam = modeId === 'probearbeit';
     state.questions = MatheData.generateSession(modeId, state.progress.reviewQueue, sessionSolved);
     state.index = 0;
+    state.streak = 0;
     state.results = [];
     showView('practice');
     renderQuestion();
@@ -348,6 +420,7 @@
     const total = state.questions.length;
     el.stepIndicator.textContent = `${state.index + 1} / ${total}`;
     el.progressFill.style.width = `${Math.round((state.index / total) * 100)}%`;
+    updatePracticeMetaRow();
 
     if (el.repeatNote) {
       el.repeatNote.classList.toggle('hidden', !q.isRepeat);
@@ -1010,6 +1083,8 @@
 
     // 1. Fehler im Übungsmodus → Zweiter Versuch mit gezieltem Diagnose-Hinweis!
     if (!isCorrect && !state.isExam && state.attempts === 1) {
+      state.streak = 0;
+      updatePracticeMetaRow();
       playTone(false);
       fieldChecks.forEach((f) => markInput(f.id, f.ok, false));
       const hintMsg = MatheData.diagnoseError(q, inputData);
@@ -1053,8 +1128,14 @@
 
     state.checked = true;
     state.results.push({ question: q, isCorrect, userSummary });
-    recordTopicResult(q.topicId, isCorrect, q.tag);
-    playTone(isCorrect);
+    state.streak = isCorrect ? state.streak + 1 : 0;
+    const unlockedMedal = recordTopicResult(q.topicId, isCorrect, q.tag);
+    updatePracticeMetaRow();
+    if (unlockedMedal) {
+      playSmileyFanfare();
+    } else {
+      playTone(isCorrect);
+    }
 
     if (isCorrect) {
       sessionSolved.add(MatheData.questionSignature(q));
@@ -1084,7 +1165,13 @@
           ? ['Stark! Beim zweiten Versuch geklappt!', 'Genau richtig verbessert!']
           : ['Super gelöst!', 'Genau hingeschaut!', 'Klasse gerechnet!', 'Stark gemacht!'];
       const cheer = cheers[state.index % cheers.length];
-      el.feedbackBanner.innerHTML = `<strong>★ ${cheer}</strong> ${q.explain}`;
+      let medalBannerHtml = '';
+      if (unlockedMedal) {
+        const tObj = MatheData.TOPICS.find((t) => t.id === q.topicId);
+        const tName = tObj ? tObj.shortTitle : 'diesem Thema';
+        medalBannerHtml = `<div class="medal-unlock">${unlockedMedal.icon} Stark! <strong>${unlockedMedal.name}</strong> in „${tName}“ freigeschaltet!</div>`;
+      }
+      el.feedbackBanner.innerHTML = `<strong>★ ${cheer}</strong> ${q.explain}${medalBannerHtml}`;
     } else {
       el.feedbackBanner.innerHTML = `<strong>Hier ist die Lösung:</strong> ${q.explain}`;
     }
