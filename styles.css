@@ -2435,6 +2435,31 @@ body.kb-open #question-ref {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Dokument-Scroll für Elternbereich (wichtig für Fire TV Stick / Amazon Silk Fernbedienung!) */
+body.parent-modal-open .site-header,
+body.parent-modal-open .app-main {
+  display: none !important;
+}
+
+body.parent-modal-open #parent-modal {
+  position: static;
+  inset: auto;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 1.25rem 1rem 2.5rem;
+  backdrop-filter: none;
+}
+
+body.parent-modal-open #parent-modal .modal-card-wide {
+  max-height: none;
+  overflow-y: visible;
+  width: 100%;
+  max-width: 520px;
+  border-radius: var(--radius-lg);
+}
+
 .parent-stats-box {
   background: var(--bg-soft);
   border: 1px solid var(--line);
