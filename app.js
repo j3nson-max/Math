@@ -1364,7 +1364,40 @@
 
   /* ---------- Event-Listener ---------- */
 
+  let logoHoldTimer = null;
+  let logoHoldTriggered = false;
+
+  function clearLogoHold() {
+    if (logoHoldTimer) {
+      clearTimeout(logoHoldTimer);
+      logoHoldTimer = null;
+    }
+  }
+
+  el.homeBtn.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    logoHoldTriggered = false;
+    clearLogoHold();
+    logoHoldTimer = setTimeout(() => {
+      logoHoldTimer = null;
+      logoHoldTriggered = true;
+      logoTapCount = 0;
+      clearTimeout(logoTapTimer);
+      openParentModal();
+    }, 1500);
+  });
+
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+    el.homeBtn.addEventListener(ev, clearLogoHold);
+  });
+
+  el.homeBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
   el.homeBtn.addEventListener('click', () => {
+    if (logoHoldTriggered) {
+      logoHoldTriggered = false;
+      return;
+    }
     logoTapCount += 1;
     clearTimeout(logoTapTimer);
     if (logoTapCount >= 5) {
