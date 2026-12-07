@@ -284,6 +284,10 @@
 
   /* ---------- Ansichts-Wechsel ---------- */
 
+  if (/AFT|FireTV|SmartTV|Tesla|QtCarBrowser/i.test(navigator.userAgent || '')) {
+    document.body.classList.add('allow-landscape');
+  }
+
   function showView(name) {
     document.body.classList.toggle('live-view-active', name === 'live');
     el.siteHeader.classList.toggle('hidden', name === 'practice' || name === 'live');
