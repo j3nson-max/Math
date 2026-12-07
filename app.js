@@ -1800,13 +1800,16 @@
       code,
       onStatus: (st) => {
         if (syncEl.dot) {
-          syncEl.dot.classList.remove('online', 'connecting');
+          syncEl.dot.classList.remove('online', 'connecting', 'offline');
           if (st === 'connected') syncEl.dot.classList.add('online');
-          else if (st === 'connecting' || st === 'reconnecting') syncEl.dot.classList.add('connecting');
+          else if (st === 'host_offline' || st === 'offline') syncEl.dot.classList.add('offline');
+          else syncEl.dot.classList.add('connecting');
         }
         if (syncEl.statusText) {
           const nice = MatheSync.formatCode(code);
           if (st === 'connected') syncEl.statusText.textContent = `Live · ${nice}`;
+          else if (st === 'waiting_host') syncEl.statusText.textContent = `Warte auf Host · ${nice}`;
+          else if (st === 'host_offline') syncEl.statusText.textContent = `Host getrennt · ${nice}`;
           else if (st === 'reconnecting') syncEl.statusText.textContent = `Verbinde neu · ${nice}`;
           else syncEl.statusText.textContent = `Verbinde · ${nice}`;
         }
