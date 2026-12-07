@@ -1818,6 +1818,27 @@ body.car-mode .question-ref {
   background: #dc2626;
 }
 
+.host-live-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sync-badge .live-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
 .app-version {
   text-align: center;
   font-size: 0.74rem;
