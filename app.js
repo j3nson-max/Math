@@ -477,7 +477,6 @@
     el.nextBtn.classList.add('hidden');
     el.nextBtn.textContent =
       state.index + 1 === total ? 'Auswertung →' : 'Weiter →';
-    syncTopCta();
 
     renderAnswerUI(q);
     enhanceInputs();
@@ -490,62 +489,21 @@
     }
   }
 
-  /* ---------- Eingabe-Komfort & immer sichtbarer Prüfen-CTA (0 px Platzverlust) ---------- */
+  /* ---------- Eingabe-Komfort & Tastatur-Scroll ---------- */
 
   let focusedInput = null;
   const clearFieldBtn = document.getElementById('clear-field-btn');
-  const clearFieldBtnTop = document.getElementById('clear-field-btn-top');
-  const checkBtnTop = document.getElementById('check-btn-top');
-  const practiceActionRow = document.getElementById('practice-action-row');
-  const practiceFocusBar = document.getElementById('practice-focus-bar');
 
-  function syncTopCta() {
-    if (!checkBtnTop) return;
-    if (state.checked) {
-      checkBtnTop.textContent = el.nextBtn ? el.nextBtn.textContent : 'Weiter →';
-    } else {
-      checkBtnTop.textContent = el.checkBtn ? el.checkBtn.textContent : 'Prüfen';
-    }
-  }
-
-  function handleClearFocusedField(e) {
-    e.preventDefault();
-    if (focusedInput && !focusedInput.disabled) {
-      focusedInput.value = '';
-      focusedInput.classList.remove('is-wrong');
-      focusedInput.focus();
-      scheduleLiveInputBroadcast();
-    }
-  }
-
-  let topCtaLock = 0;
-  function triggerTopCta(e) {
-    const now = Date.now();
-    if (now - topCtaLock < 350) return;
-    topCtaLock = now;
-    if (e && e.cancelable) e.preventDefault();
-    if (state.checked) nextQuestion();
-    else checkAnswer();
-  }
-
-  if (checkBtnTop) {
-    // pointerdown löst sofort auf den 1. Tipp aus, auch bei geöffneter Tastatur
-    checkBtnTop.addEventListener('pointerdown', triggerTopCta);
-    checkBtnTop.addEventListener('click', triggerTopCta);
-  }
-  if (clearFieldBtn) clearFieldBtn.addEventListener('pointerdown', handleClearFocusedField);
-  if (clearFieldBtnTop) clearFieldBtnTop.addEventListener('pointerdown', handleClearFocusedField);
-
-  if (practiceActionRow && 'IntersectionObserver' in window) {
-    const ctaObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        const inPractice = !el.viewPractice.classList.contains('hidden');
-        document.body.classList.toggle('cta-dock-top', inPractice && !entry.isIntersecting);
-      },
-      { threshold: 0.25 }
-    );
-    ctaObserver.observe(practiceActionRow);
+  if (clearFieldBtn) {
+    clearFieldBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (focusedInput && !focusedInput.disabled) {
+        focusedInput.value = '';
+        focusedInput.classList.remove('is-wrong');
+        focusedInput.focus();
+        scheduleLiveInputBroadcast();
+      }
+    });
   }
 
   function isTouchViewport() {
@@ -560,12 +518,8 @@
   function ensureFocusedInputVisible() {
     if (!focusedInput || !document.body.classList.contains('kb-open')) return;
     const vv = window.visualViewport;
-    const focusBarRect = practiceFocusBar ? practiceFocusBar.getBoundingClientRect() : null;
-    const visibleTop = Math.max(
-      vv ? vv.offsetTop + 8 : 8,
-      focusBarRect && focusBarRect.bottom > 0 ? focusBarRect.bottom + 8 : 56
-    );
-    const visibleBottom = vv ? vv.offsetTop + vv.height - 14 : window.innerHeight - 14;
+    const visibleTop = vv ? vv.offsetTop + 12 : 12;
+    const visibleBottom = vv ? vv.offsetTop + vv.height - 16 : window.innerHeight - 16;
 
     const rect = focusedInput.getBoundingClientRect();
     if (rect.bottom > visibleBottom) {
@@ -1136,7 +1090,6 @@
       el.feedbackBanner.className = 'feedback-banner retry';
       el.feedbackBanner.innerHTML = `<strong>Probiere es noch einmal!</strong> ${hintMsg}`;
       el.checkBtn.textContent = 'Nochmal prüfen';
-      syncTopCta();
       broadcastLiveQuestion('retry', userSummary);
 
       // Am Desktop direkt fokussieren; auf Touch-Geräten erst Hinweis lesen lassen
@@ -1226,7 +1179,6 @@
       state.index + 1 === state.questions.length ? 'Auswertung →' : 'Weiter →';
     el.checkBtn.classList.add('hidden');
     el.nextBtn.classList.remove('hidden');
-    syncTopCta();
     el.nextBtn.focus();
   }
 
