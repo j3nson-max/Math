@@ -1814,6 +1814,10 @@ body.car-mode .question-ref {
   background: #d97706;
 }
 
+.live-dot.offline {
+  background: #dc2626;
+}
+
 .live-math {
   text-align: center;
   margin: 0.5rem 0;
